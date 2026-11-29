@@ -7862,7 +7862,7 @@ html.about-reveal-ready
     gap: 16px 24px;
 }
 
-.projects-page-axiom .projects-listing-heading h1 {
+.projects-page-axiom .projects-listing-heading h2 {
     font-size: clamp(48px, 6vw, 76px);
     line-height: 1;
 }
@@ -7872,10 +7872,6 @@ html.about-reveal-ready
     line-height: 1.7;
 }
 
-/* =========================================
-   AR4N GROUP - PROJECT EDITORIAL COLLAGE
-   Only affects standard project listing
-========================================= */
 
 .projects-page-axiom .projects-list-grid-standard {
     display: grid;
@@ -8447,5 +8443,864 @@ html.home-motion-ready
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
+    }
+}
+
+
+/* =========================================================
+   AR4N GROUP — RESPONSIVE REFINEMENT
+   Tablet, Android phones, and dynamic mobile viewport
+========================================================= */
+
+/* TABLET: 641px–1024px */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .page-width {
+        width: min(calc(100% - 64px), 1180px);
+    }
+
+    .site-header {
+        padding-inline: clamp(24px, 3.5vw, 38px);
+    }
+
+    .main-nav {
+        gap: clamp(16px, 2.3vw, 26px);
+        font-size: 10px;
+    }
+
+    .feature-inner {
+        gap: clamp(28px, 4vw, 48px);
+    }
+
+    .feature-image {
+        height: clamp(320px, 42vw, 440px);
+    }
+
+    .products-price-grid {
+        gap: 14px;
+    }
+
+    .products-price-card {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+}
+
+/* TABLET PORTRAIT + PHONE: NAVIGATION */
+@media (max-width: 900px) {
+    .site-header {
+        height: 72px;
+        padding-inline: clamp(16px, 3.5vw, 28px);
+    }
+
+    .brand-icon {
+        width: 104px;
+        height: 62px;
+        object-fit: contain;
+    }
+
+    .menu-toggle {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        margin-left: auto;
+        padding: 0;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    .main-nav {
+        display: none;
+        top: 100%;
+        left: 0;
+        right: 0;
+        width: 100%;
+        transform: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        max-height: calc(100vh - 72px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 8px clamp(18px, 4vw, 28px) 18px;
+        background: #24221f;
+        border-bottom: 1px solid #403d37;
+        box-shadow: 0 16px 30px rgba(0, 0, 0, .28);
+    }
+
+    .main-nav.is-open {
+        display: flex;
+    }
+
+    .main-nav > button,
+    .main-nav .product-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 48px;
+        padding: 13px 0;
+        border: 0;
+        border-bottom: 1px solid #393631;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .main-nav .product-nav {
+        width: 100%;
+    }
+
+    .main-nav .product-dropdown {
+        position: static;
+        display: none;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 4px 0 8px 14px;
+        transform: none;
+        opacity: 1;
+        visibility: visible;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .main-nav .product-dropdown.is-open {
+        display: grid;
+    }
+
+    .main-nav .product-dropdown a,
+    .main-nav .product-dropdown button {
+        min-height: 44px;
+        padding: 12px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+        font-size: 12px;
+    }
+
+    .language-switcher {
+        margin-left: 10px;
+        gap: 4px;
+        font-size: 10px;
+    }
+}
+
+/* ANDROID / MOBILE */
+@media (max-width: 640px) {
+    .page-width {
+        width: calc(100% - 36px);
+        max-width: none;
+    }
+
+    .hero-content {
+        padding-right: 18px;
+        padding-left: 18px;
+    }
+
+    .hero h1 {
+        font-size: clamp(48px, 12vw, 76px);
+        line-height: .9;
+    }
+
+    .hero h1 span {
+        margin-left: clamp(14px, 5vw, 24px);
+    }
+
+    .scroll-cue {
+        right: 18px;
+        bottom: 16px;
+        font-size: 9px;
+    }
+
+    .section-pad {
+        padding: 64px 0;
+    }
+
+    .stat {
+        min-width: 0;
+        padding-right: 4px;
+        padding-left: 4px;
+    }
+
+    .stat strong {
+        font-size: clamp(23px, 7vw, 30px);
+    }
+
+    .stat small {
+        font-size: 7px;
+        letter-spacing: .08em;
+        line-height: 1.4;
+    }
+
+    .products-carousel-prev {
+        left: 0;
+    }
+
+    .products-carousel-next {
+        right: 0;
+    }
+
+    .products-carousel-arrow {
+        width: 38px;
+        height: 48px;
+    }
+
+    .products-carousel-arrow svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .product-inquiry-overlay {
+        padding: 10px;
+    }
+
+    .product-inquiry-modal {
+        max-height: calc(100vh - 20px);
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    .product-inquiry-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .product-inquiry-field input,
+    .product-inquiry-field textarea {
+        min-height: 46px;
+        font-size: 16px;
+    }
+
+    .product-inquiry-field textarea {
+        min-height: 100px;
+    }
+
+    .product-inquiry-actions {
+        gap: 9px;
+    }
+
+    .product-inquiry-cancel,
+    .product-inquiry-submit {
+        min-height: 46px;
+    }
+
+    .testimonial-video-modal {
+        padding: 16px;
+        overflow-y: auto;
+    }
+
+    .whatsapp-widget {
+        right: calc(14px + env(safe-area-inset-right, 0px));
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* SMALL ANDROID PHONES */
+@media (max-width: 380px) {
+    .site-header {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    .brand-icon {
+        width: 96px;
+        height: 58px;
+    }
+
+    .language-switcher {
+        margin-left: 7px;
+        gap: 3px;
+        font-size: 9px;
+    }
+
+    .hero h1 {
+        font-size: clamp(42px, 13vw, 52px);
+    }
+
+    .page-width {
+        width: calc(100% - 32px);
+    }
+
+    .products-project-card {
+        width: 132px;
+        height: 225px;
+    }
+}
+
+/* ANDROID CHROME: DYNAMIC VIEWPORT */
+@supports (height: 100dvh) {
+    @media (max-width: 900px) {
+        .main-nav {
+            max-height: calc(100dvh - 72px);
+        }
+
+        .project-modal-inner {
+            max-height: calc(100dvh - 32px);
+        }
+    }
+
+    .team-modal__dialog {
+        max-height: min(580px, calc(100dvh - 32px));
+    }
+
+    .product-inquiry-modal {
+        max-height: calc(100dvh - 20px);
+    }
+
+    .project-image-lightbox-content img {
+        max-height: calc(100dvh - 110px);
+    }
+
+    .testimonial-video-container {
+        max-height: 90dvh;
+    }
+
+    .testimonial-video-container video {
+        max-height: 85dvh;
+    }
+}
+
+
+
+/* =====================================================
+   AR4N GROUP — IPHONE & SAMSUNG GALAXY Z FOLD
+===================================================== */
+
+/* -----------------------------------------------------
+   A. IPHONE + FOLD COVER DISPLAY
+   Viewport <= 600px
+----------------------------------------------------- */
+
+@media screen and (max-width: 600px) {
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        scroll-padding-top: 75px;
+    }
+
+    body {
+        min-width: 320px;
+        overflow-x: clip;
+    }
+
+    /* HEADER + SAFE AREA */
+
+    .site-header {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .brand-icon {
+        width: clamp(92px, 25vw, 108px);
+        height: 60px;
+        object-fit: contain;
+    }
+
+    .menu-toggle {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+    }
+
+    .language-switcher {
+        flex-shrink: 0;
+    }
+
+    .main-nav {
+        max-height: calc(100vh - 72px);
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* HERO */
+
+    .hero {
+        height: clamp(420px, 72svh, 590px);
+        min-height: 420px;
+    }
+
+    .hero-content {
+        padding-right: 18px;
+        padding-left: 18px;
+        padding-bottom: 55px;
+    }
+
+    .hero h1 {
+        font-size: clamp(45px, 12vw, 68px);
+        line-height: .92;
+        letter-spacing: -.07em;
+        overflow-wrap: normal;
+    }
+
+    .hero h1 span {
+        margin-left: clamp(12px, 4vw, 22px);
+    }
+
+    /* INNER HERO */
+
+    .inner-hero,
+    .products-hero,
+    .projects-hero {
+        height: clamp(350px, 58svh, 440px);
+        min-height: 350px;
+    }
+
+    .inner-hero h1 {
+        padding-inline: 16px;
+        font-size: clamp(40px, 11vw, 57px);
+        line-height: 1.05;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .projects-hero-axiom,
+    .site-shell:has(.projects-list-grid-pbg) .projects-hero {
+        height: clamp(350px, 58svh, 440px);
+        min-height: 350px;
+    }
+
+    .projects-hero-axiom h1,
+    .site-shell:has(.projects-list-grid-pbg) .projects-hero h1 {
+        width: calc(100% - 32px);
+        padding-bottom: 0;
+        font-size: clamp(38px, 10.5vw, 57px);
+        line-height: 1.05;
+        overflow-wrap: anywhere;
+    }
+
+    /* GENERAL CONTENT */
+
+    .page-width {
+        width: calc(100% - 36px);
+    }
+
+    .section-pad {
+        padding-top: 65px;
+        padding-bottom: 65px;
+    }
+
+    /* PROJECT LISTING */
+
+    .projects-page-axiom .projects-listing.page-width {
+        width: calc(100% - 32px);
+        padding-top: 52px;
+        padding-bottom: 60px;
+    }
+
+    .projects-page-axiom .projects-listing-heading {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding-bottom: 22px;
+    }
+
+    .projects-page-axiom .projects-listing-heading h2 {
+        grid-column: 1;
+        font-size: clamp(40px, 11vw, 58px);
+        line-height: 1;
+        overflow-wrap: anywhere;
+    }
+
+    .projects-page-axiom .projects-list-grid-standard {
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: auto;
+        gap: 15px;
+    }
+
+    .projects-page-axiom .projects-list-grid-standard
+    > .projects-list-card:nth-child(n) {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        height: auto;
+    }
+
+    .projects-page-axiom .projects-list-grid-standard
+    .projects-list-card:nth-child(n) .projects-list-image {
+        flex: none;
+        min-height: 0;
+        aspect-ratio: 1.35;
+    }
+
+    .projects-page-axiom .projects-list-card:first-child {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .projects-page-axiom .projects-list-card:first-child
+    .projects-list-image {
+        min-height: 0;
+        aspect-ratio: 1.35;
+    }
+
+    /* PRODUCTS CAROUSEL */
+
+    .products-carousel-stage {
+        height: clamp(250px, 70vw, 290px);
+    }
+
+    .products-project-card {
+        width: clamp(128px, 37vw, 150px);
+        height: clamp(220px, 64vw, 250px);
+    }
+
+    .products-carousel-prev {
+        left: -2px;
+    }
+
+    .products-carousel-next {
+        right: -2px;
+    }
+
+    .products-carousel-arrow {
+        width: 34px;
+        height: 48px;
+    }
+
+    .products-carousel-arrow svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    /* ABOUT */
+
+    .about-page {
+        padding-top: 55px;
+        padding-bottom: 65px;
+    }
+
+    .profile-block {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 25px;
+    }
+
+    .profile-block > img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.25;
+        object-fit: cover;
+    }
+
+    .about-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 38px;
+        padding-top: 45px;
+    }
+
+    /* TESTIMONIAL */
+
+    .testimonial-section {
+        padding: 55px 0 65px;
+    }
+
+    .testimonial-content {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+
+    .testimonial-media {
+        width: min(210px, 75%);
+        height: auto;
+        aspect-ratio: 9 / 16;
+        margin: 0 auto;
+    }
+
+    .testimonial-detail {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .testimonial-controls {
+        grid-column: auto;
+        justify-content: center;
+    }
+
+    /* PROJECT MODAL */
+
+    .project-modal {
+        padding:
+            max(8px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
+        align-items: flex-start;
+    }
+
+    .project-modal-inner {
+        width: 100%;
+        max-height: calc(100vh - 24px);
+        margin: auto;
+        border-radius: 4px;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* IMAGE LIGHTBOX */
+
+    .project-image-lightbox {
+        padding:
+            calc(48px + env(safe-area-inset-top))
+            12px
+            calc(35px + env(safe-area-inset-bottom));
+    }
+
+    .project-image-lightbox-content {
+        width: 100%;
+    }
+
+    .project-image-lightbox-content img {
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 125px);
+        object-fit: contain;
+    }
+
+    .project-image-lightbox-close {
+        top: calc(8px + env(safe-area-inset-top));
+        right: calc(8px + env(safe-area-inset-right));
+    }
+
+    /* WHATSAPP */
+
+    .whatsapp-widget {
+        right: calc(14px + env(safe-area-inset-right));
+        bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    .whatsapp-card {
+        width: min(320px, calc(100vw - 36px));
+    }
+
+    /* FOOTER */
+
+    .footer {
+        padding-bottom: calc(25px + env(safe-area-inset-bottom));
+    }
+}
+
+
+/* -----------------------------------------------------
+   B. SMALL IPHONE / COMPACT COVER DISPLAY
+   Viewport <= 375px
+----------------------------------------------------- */
+
+@media screen and (max-width: 375px) {
+
+    .site-header {
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+    }
+
+    .brand-icon {
+        width: 88px;
+        height: 55px;
+    }
+
+    .language-switcher {
+        margin-left: 5px;
+        font-size: 9px;
+    }
+
+    .hero h1 {
+        font-size: clamp(40px, 11.8vw, 46px);
+    }
+
+    .projects-page-axiom .projects-listing.page-width {
+        width: calc(100% - 28px);
+    }
+
+    .projects-page-axiom .projects-listing-heading h2 {
+        font-size: 39px;
+    }
+
+    .project-modal-content {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+}
+
+
+/* -----------------------------------------------------
+   C. SAMSUNG GALAXY Z FOLD — INNER DISPLAY
+   Viewport 601px–900px
+----------------------------------------------------- */
+
+@media screen and (min-width: 601px) and (max-width: 900px) {
+
+    .page-width {
+        width: calc(100% - 48px);
+        max-width: none;
+    }
+
+    /* HERO */
+
+    .hero {
+        height: clamp(440px, 65svh, 570px);
+        min-height: 440px;
+    }
+
+    .inner-hero,
+    .products-hero,
+    .projects-hero {
+        height: clamp(390px, 55svh, 500px);
+        min-height: 390px;
+    }
+
+    .projects-hero-axiom,
+    .site-shell:has(.projects-list-grid-pbg) .projects-hero {
+        height: clamp(390px, 55svh, 500px);
+        min-height: 390px;
+    }
+
+    /* HEADER */
+
+    .site-header {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    .brand-icon {
+        width: 105px;
+        height: 64px;
+    }
+
+    /* HOME FEATURE */
+
+    .feature-inner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .feature-image {
+        height: clamp(280px, 40vw, 360px);
+    }
+
+    .feature h2 {
+        font-size: clamp(32px, 5vw, 45px);
+    }
+
+    /* ABOUT */
+
+    .about-page {
+        padding-top: 65px;
+        padding-bottom: 75px;
+    }
+
+    .profile-block {
+        grid-template-columns:
+            minmax(0, .9fr)
+            minmax(0, 1.1fr);
+        gap: 25px;
+    }
+
+    .profile-block > img {
+        height: clamp(250px, 38vw, 340px);
+        object-fit: cover;
+    }
+
+    .about-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 26px;
+        row-gap: 35px;
+        padding-top: 55px;
+    }
+
+    /* PROJECT LISTING */
+
+    .projects-page-axiom .projects-listing.page-width {
+        width: calc(100% - 48px);
+        padding-top: 60px;
+        padding-bottom: 55px;
+    }
+
+    .projects-page-axiom .projects-listing-heading h2 {
+        font-size: clamp(42px, 6.5vw, 58px);
+    }
+
+    .projects-page:has(.projects-list-grid-pbg)
+    .projects-listing.page-width {
+        width: calc(100% - 48px);
+    }
+
+    /* PRODUCTS */
+
+    .products-carousel-stage {
+        height: clamp(290px, 42vw, 350px);
+    }
+
+    .products-project-card {
+        width: clamp(150px, 23vw, 180px);
+        height: clamp(260px, 38vw, 310px);
+    }
+
+    .products-price-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    /* TESTIMONIAL */
+
+    .testimonial-content {
+        grid-template-columns: 120px minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .testimonial-media {
+        width: 120px;
+        height: 214px;
+    }
+
+    /* PROJECT MODAL */
+
+    .project-modal {
+        padding: 18px;
+    }
+
+    .project-modal-inner {
+        max-height: calc(100vh - 36px);
+    }
+
+    .project-modal-content {
+        padding: 55px 5% 50px;
+    }
+
+    .project-modal-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 25px;
+    }
+}
+
+
+/* -----------------------------------------------------
+   D. DYNAMIC VIEWPORT — IOS SAFARI & ANDROID CHROME
+----------------------------------------------------- */
+
+@supports (height: 100dvh) {
+
+    @media screen and (max-width: 900px) {
+
+        .main-nav {
+            max-height: calc(100dvh - 72px);
+        }
+
+        .project-modal-inner {
+            max-height:
+                calc(
+                    100dvh
+                    - env(safe-area-inset-top)
+                    - env(safe-area-inset-bottom)
+                    - 16px
+                );
+        }
+
+        .project-image-lightbox-content img {
+            max-height:
+                calc(
+                    100dvh
+                    - env(safe-area-inset-top)
+                    - env(safe-area-inset-bottom)
+                    - 125px
+                );
+        }
     }
 }

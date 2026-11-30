@@ -1,3 +1,4 @@
+import { useLanguage } from "../contexts/LanguageContext";
 import {
     updatePageSeo,
     updateProjectCollectionSchema,
@@ -54,6 +55,8 @@ type ApiProjectHeroImage = {
 
 type ApiPbgProject = {
     id: number;
+    company_name_en?: string | null;
+    description_en?: string | null;
     id_product?: number | null;
     company_name: string;
     work_area: number | string | null;
@@ -123,7 +126,9 @@ type ProjectData = {
     id_product: number;
     id_project_category: number;
     title: string;
+    title_en?: string | null;
     description: string | null;
+    description_en?: string | null;
     category: ApiProjectCategory | null;
     thumbnail_url: string | null;
     sort_order: number;
@@ -166,6 +171,35 @@ function normalizeSearchText(value: string): string{
     .toLocaleLowerCase("id-ID")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+function getLocalizedProjectTitle(
+    project: ProjectData,
+    language: "en" | "id"
+): string {
+    return language === "en" && project.title_en?.trim()
+        ? project.title_en.trim()
+        : project.title;
+}
+
+function getLocalizedProjectDescription(
+    project: ProjectData,
+    language: "en" | "id"
+): string | null {
+    return language === "en" && project.description_en?.trim()
+        ? project.description_en.trim()
+        : project.description;
+}
+
+function getLocalizedCategoryTitle(
+    category: CategorySlug,
+    t: (key: "design" | "buildings" | "pbgSlf") => string
+): string {
+    return category === "design"
+        ? t("design")
+        : category === "buildings"
+            ? t("buildings")
+            : t("pbgSlf");
 }
 
 function findProductByCategory(
@@ -227,6 +261,10 @@ function formatWorkArea(
 function normalizeProject(
     project: ApiProject
 ): ProjectData {
+    const localized = project as ApiProject & {
+        title_en?: string | null;
+        description_en?: string | null;
+    };
     return {
         id: project.id,
 
@@ -237,8 +275,10 @@ function normalizeProject(
         id_project_category: project.id_project_category,
 
         title: project.title,
+        title_en: localized.title_en ?? null,
 
         description: project.description,
+        description_en: localized.description_en ?? null,
 
         category: project.category ?? null,
 
@@ -323,8 +363,10 @@ function normalizePbgProjects(
             id_project_category: 0,
 
             title: project.company_name,
+            title_en: project.company_name_en ?? null,
 
             description: project.description ?? null,
+            description_en: project.description_en ?? null,
 
             category: null,
 
@@ -396,14 +438,15 @@ function ProjectLoading({
 }: {
     title?: string;
 }) {
+    const { t } = useLanguage();
     return (
         <MainLayout page="works" headerOverlay>
             <ProjectsHero title={title} />
 
-            <main className="projects-loading">
+            <div className="projects-loading">
                 <span className="projects-spinner" />
-                <p>Memuat Projects...</p>
-            </main>
+                <p>{t("loadingProjects")}</p>
+            </div>
         </MainLayout>
     );
 }
@@ -415,22 +458,26 @@ function ProjectError({
     message: string;
     title?: string;
 }) {
+    const { t } = useLanguage();
     return (
         <MainLayout page="works" headerOverlay>
             <ProjectsHero title={title} />
 
-            <main className="page-width projects-error">
-                <h2>Projects belum dapat dimuat</h2>
+            <div className="page-width projects-error">
+                <h2>{t("projectsErrorTitle")}</h2>
 
-                <p>{message}</p>
+                <p>{message === "categoryNotFound"
+                    ? t("categoryNotFound")
+                    : t("projectsLoadError")}
+                </p>
 
                 <button
                     className="outline-button"
                     onClick={() => window.location.reload()}
                 >
-                    Coba lagi
+                    {t("tryAgain")}
                 </button>
-            </main>
+            </div>
         </MainLayout>
     );
 }
@@ -440,6 +487,8 @@ export default function Projects({
 }: {
     manageSeo?: boolean;
 }) {
+    const { t, language } = useLanguage();
+
     const { category } = useParams();
 
     const [projectHeroImage, setProjectHeroImage] =
@@ -448,11 +497,12 @@ export default function Projects({
     const categoryConfig = isCategorySlug(category)
         ? projectCategories[category]
         : null;
+    const localizedCategoryTitle = isCategorySlug(category)
+        ? getLocalizedCategoryTitle(category, t)
+        : undefined;
 
     const [projects, setProjects] = useState<ProjectData[]>([]);
 
-    // Menandai kategori yang datanya sudah selesai dimuat.
-    // Ini mencegah schema kategori lama terbawa saat berpindah kategori.
     const [loadedCategory, setLoadedCategory] =
         useState<CategorySlug | null>(null);
 
@@ -465,13 +515,41 @@ export default function Projects({
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        const seoContent: Record<
+            CategorySlug,
+            ProjectSeoConfig
+        > = language === "en"
+            ? {
+                design: {
+                    title: "AR4N Group | Architecture & Interior Design Projects Cirebon",
+                    description:
+                        "Explore AR4N Group's architecture and interior design portfolio, including residential and commercial projects.",
+                    robots: "index,follow",
+                },
+                buildings: {
+                    title: "AR4N Group | Construction & Design-Build Portfolio",
+                    description:
+                        "Explore construction, renovation, and design-build projects by AR4N Group.",
+                    robots: "index,follow",
+                },
+                "pbg-slf": {
+                    title: "AR4N Group | PBG & SLF Project Portfolio",
+                    description:
+                        "Explore AR4N Group's building permit and certificate of functional suitability assistance projects.",
+                    robots: "index,follow",
+                },
+            }
+            : projectSeo;
         if (!manageSeo) return;
 
         if (!isCategorySlug(category)) {
             updatePageSeo({
-                title: "Projects | AR4N Group",
-                description:
-                    "Jelajahi portofolio proyek arsitektur, interior, dan konstruksi AR4N Group.",
+                title: language === "en"
+                    ? "Projects | AR4N Group"
+                    : "Proyek | AR4N Group",
+                description: language === "en"
+                    ? "Explore AR4N Group's architecture, interior design, and construction portfolio."
+                    : "Jelajahi portofolio proyek arsitektur, interior, dan konstruksi AR4N Group.",
                 path: category
                     ? `/projects/${category}`
                     : "/projects",
@@ -482,23 +560,23 @@ export default function Projects({
             return;
         }
 
-        const categoryTitle = projectCategories[category].title;
+        const categoryTitle = getLocalizedCategoryTitle(category, t);
 
         updatePageSeo({
-            ...projectSeo[category],
+            ...seoContent[category],
             path: `/projects/${category}`,
             breadcrumbs: [
                 {
-                    name: "Home",
+                    name: t("home"),
                     path: "/",
                 },
                 {
-                    name: `${categoryTitle} Projects`,
+                    name: `${categoryTitle} ${language === "en" ? "Projects" : "Proyek"}`,
                     path: `/projects/${category}`,
                 },
             ],
         });
-    }, [category, manageSeo]);
+    }, [category, manageSeo, language]);
 
     useEffect(() => {
         let active = true;
@@ -510,7 +588,7 @@ export default function Projects({
                 setProjectHeroImage(null);
                 setProduct(null);
                 setProjects([]);
-                setError("Kategori project tidak ditemukan.");
+                setError("categoryNotFound");
                 return;
             }
 
@@ -584,11 +662,8 @@ export default function Projects({
                 setLoadedCategory(null);
                 setProjectHeroImage(null);
 
-                setError(
-                    reason instanceof Error
-                        ? reason.message
-                        : "Gagal mengambil data Projects."
-                );
+                console.error("Failed to load Projects page:", reason);
+                setError("loadFailed");
 
             } finally {
                 if (active) {
@@ -624,14 +699,21 @@ export default function Projects({
             return;
         }
 
-        const config = projectSeo[category];
+        const localizedCategoryTitle = getLocalizedCategoryTitle(category, t);
+        const config = language === "en"
+            ? {
+                design: { description: "Explore AR4N Group's architecture and interior design portfolio, including residential and commercial projects." },
+                buildings: { description: "Explore construction, renovation, and design-build projects by AR4N Group." },
+                "pbg-slf": { description: "Explore AR4N Group's PBG and SLF assistance project portfolio." },
+            }[category]
+            : projectSeo[category];
 
         updateProjectCollectionSchema(
             {
-                name: `${projectCategories[category].title} Projects`,
+                name: `${localizedCategoryTitle} ${language === "en" ? "Projects" : "Proyek"}`,
                 description: config.description,
                 items: projects.map((project) => ({
-                    name: project.title,
+                    name: getLocalizedProjectTitle(project, language),
                     path: `/projects/${category}/${project.id}`,
                     image: project.thumbnail_url || undefined,
                 })),
@@ -645,11 +727,14 @@ export default function Projects({
         loading,
         error,
         manageSeo,
+        language,
     ]);
 
     const filteredProjects = projects.filter((project) => {
         const query = normalizeSearchText(searchQuery);
-        const projectName = normalizeSearchText(project.title);
+        const projectName = normalizeSearchText(
+            getLocalizedProjectTitle(project, language)
+        );
 
         return projectName.includes(query);
     });
@@ -694,12 +779,12 @@ export default function Projects({
         cards.forEach((card) => observer.observe(card));
 
         return () => observer.disconnect();
-    }, [filteredProjects, category]);
+    }, [filteredProjects, category, language]);
 
     if (loading) {
         return (
             <ProjectLoading
-                title={categoryConfig?.title}
+                title={localizedCategoryTitle}
             />
         );
     }
@@ -708,7 +793,7 @@ export default function Projects({
         return (
             <ProjectError
                 message={error}
-                title={categoryConfig?.title}
+                title={localizedCategoryTitle}
             />
         );
     }
@@ -716,7 +801,7 @@ export default function Projects({
     if (categoryConfig === null) {
         return (
             <ProjectError
-                message="Kategori tidak ditemukan."
+                message="categoryNotFound"
             />
         );
     }
@@ -729,33 +814,32 @@ export default function Projects({
         <MainLayout page="works" headerOverlay>
             <ProjectsHero
                 image={heroImage}
-                title={categoryConfig.title}
+                title={localizedCategoryTitle}
             />
 
-            <main className="projects-page projects-page-axiom">
+            <div className="projects-page projects-page-axiom">
                 <section className="projects-listing page-width">
 
                     {/* PAGE HEADING */}
 
                     <div className="projects-listing-heading">
                         <p className="section-kicker">
-                            OUR PORTFOLIO /{" "}
-                            {categoryConfig.title.toUpperCase()}
+                            {t("portfolioLabel")} /{" "}
+                            {localizedCategoryTitle?.toUpperCase()}
                         </p>
-
-                        <h1>
-                            Our
-                            <br />
-                            Projects
-                        </h1>
+                        <h2>{t("ourProjects")}</h2>
 
                         <p className="projects-listing-description">
-                            {product?.descriptions ||
-                                "Explore our completed projects."}
+                            {language === "en"
+                                ? (product as (ApiProduct & { descriptions_en?: string | null }) | null)?.descriptions_en
+                                    || product?.descriptions
+                                    || "Explore our completed projects."
+                                : product?.descriptions
+                                    || "Jelajahi proyek yang telah kami selesaikan."}
                         </p>
 
                         <span className="projects-count">
-                            {projects.length} Projects
+                            {projects.length} {t("completedProjects")}
                         </span>
                     </div>
 
@@ -767,12 +851,12 @@ export default function Projects({
                             <input
                                 type="search"
                                 className="projects-search-input"
-                                placeholder="Cari nama project..."
+                                placeholder={t("searchProjectPlaceholder")}
                                 value={searchQuery}
                                 maxLength={100}
                                 autoComplete="off"
                                 spellCheck={false}
-                                aria-label="Cari project berdasarkan nama"
+                                aria-label={t("searchProjectLabel")}
                                 onChange={(event) => {
                                     setSearchQuery(event.target.value.slice(0, 100));
                                 }}
@@ -783,7 +867,7 @@ export default function Projects({
                                     type="button"
                                     className="projects-search-clear"
                                     onClick={() => setSearchQuery("")}
-                                    aria-label="Hapus pencarian"
+                                    aria-label={t("clearSearch")}
                                 >
                                     <X size={17} />
                                 </button>
@@ -791,7 +875,8 @@ export default function Projects({
                         </div>
 
                         <span className="projects-search-result">
-                            {filteredProjects.length} dari {projects.length} Projects
+                            {filteredProjects.length} / {projects.length}{" "}
+                            {t("completedProjects")}
                         </span>
                     </div>
 
@@ -845,7 +930,7 @@ export default function Projects({
                                             {project.thumbnail_url ? (
                                                 <img
                                                     src={project.thumbnail_url}
-                                                    alt={project.title}
+                                                    alt={getLocalizedProjectTitle(project, language)}
                                                     loading="lazy"
                                                     decoding="async"
                                                 />
@@ -865,17 +950,17 @@ export default function Projects({
                                                 {String(index + 1).padStart(2, "0")}
                                             </span>
 
-                                            <h2>{project.title}</h2>
+                                            <h2>{getLocalizedProjectTitle(project, language)}</h2>
 
-                                            {!isPbgProject && project.description?.trim() && (
+                                            {!isPbgProject && getLocalizedProjectDescription(project, language)?.trim() && (
                                                 <p className="projects-list-excerpt">
-                                                    {project.description.trim()}
+                                                    {getLocalizedProjectDescription(project, language)?.trim()}
                                                 </p>
                                             )}
 
                                             {isPbgProject && workArea && (
                                                 <p className="project-modal-description">
-                                                    Luasan Bangunan yang dibuat PBG/SLF:{" "}
+                                                    {t("buildingAreaLabel")}{" "}
                                                     {workArea} m²
                                                 </p>
                                             )}
@@ -893,28 +978,30 @@ export default function Projects({
                         <div className="projects-empty">
                             {searchQuery.trim() ? (
                                 <>
-                                    Project dengan nama "{searchQuery}" tidak ditemukan.
+                                    {t("noSearchResults")} "{searchQuery}".
+
                                     <button
                                         type="button"
                                         className="projects-search-reset"
                                         onClick={() => setSearchQuery("")}
-                                        >
-                                            Hapus Pencarian
-                                        </button>
+                                    >
+                                        {t("clearSearchAction")}
+                                    </button>
                                 </>
                             ) : (
-                                "Belum ada project pada kategori ini"
+                                t("noProjectsAvailable")
                             )}
                         </div>
                     )}
 
                 </section>
-            </main>
+            </div>
         </MainLayout>
     );
 }
 
 export function ProjectDetail() {
+    const { t, language } = useLanguage();
     const {
         category,
         projectId,
@@ -943,16 +1030,26 @@ export function ProjectDetail() {
             Number(project.id) === Number(projectId)
         );
 
-        const rawDescription = project?.description?.trim();
+        const localizedCategoryTitle = isCategorySlug(category)
+            ? getLocalizedCategoryTitle(category, t)
+            : (language === "en" ? "Projects" : "Proyek");
+        const localizedTitle = project
+            ? getLocalizedProjectTitle(project, language)
+            : localizedCategoryTitle;
+        const rawDescription = project
+            ? getLocalizedProjectDescription(project, language)?.trim()
+            : undefined;
 
         updatePageSeo({
             title: project && categoryConfig
-                ? `${project.title} | ${categoryConfig.title} Projects | AR4N Group`
-                : `${categoryConfig?.title ?? "Projects"} | AR4N Group`,
+                ? `${localizedTitle} | ${localizedCategoryTitle} ${language === "en" ? "Projects" : "Proyek"} | AR4N Group`
+                : `${localizedCategoryTitle} | AR4N Group`,
 
             description: rawDescription
                 ? rawDescription.replace(/\s+/g, " ").slice(0, 160)
-                : `Lihat detail proyek ${categoryConfig?.title.toLowerCase() ?? "AR4N Group"}.`,
+                : language === "en"
+                    ? `View project details for ${localizedCategoryTitle.toLowerCase()} projects by AR4N Group.`
+                    : `Lihat detail proyek ${localizedCategoryTitle.toLowerCase()} AR4N Group.`,
 
             path:
                 category && projectId
@@ -966,28 +1063,28 @@ export function ProjectDetail() {
             image: project?.thumbnail_url || undefined,
 
             imageAlt: project
-                ? `${project.title} - AR4N Group`
+                ? `${localizedTitle} - AR4N Group`
                 : undefined,
 
             breadcrumbs:
                 hasValidProject && project && categoryConfig
                     ? [
                         {
-                            name: "Home",
+                            name: t("home"),
                             path: "/",
                         },
                         {
-                            name: `${categoryConfig.title} Projects`,
+                            name: `${localizedCategoryTitle} ${language === "en" ? "Projects" : "Proyek"}`,
                             path: `/projects/${category}`,
                         },
                         {
-                            name: project.title,
+                            name: localizedTitle,
                             path: `/projects/${category}/${projectId}`,
                         },
                     ]
                     : [],
         });
-    }, [category, projectId, project, categoryConfig]);
+    }, [category, projectId, project, categoryConfig, language]);
 
     useEffect(() => {
         let active = true;
@@ -999,7 +1096,7 @@ export function ProjectDetail() {
                 !/^\d+$/.test(projectId)
             ) {
                 setLoading(false);
-                setError("Project tidak ditemukan.");
+                setError("projectNotFound");
                 return;
             }
 
@@ -1026,9 +1123,7 @@ export function ProjectDetail() {
                 );
 
                 if (!selectedProduct) {
-                    throw new Error(
-                        "Kategori produk tidak ditemukan."
-                    );
+                    throw new Error("projectDataUnavailable");
                 }
 
                 const categoryProjects = normalizeProjectsByCategory(
@@ -1044,9 +1139,7 @@ export function ProjectDetail() {
                     ) ?? null;
 
                 if (!selectedProject) {
-                    throw new Error(
-                        "Project tidak ditemukan pada kategori ini."
-                    );
+                    throw new Error("projectNotFound");
                 }
 
                 setProject(selectedProject);
@@ -1054,10 +1147,11 @@ export function ProjectDetail() {
             } catch (reason) {
                 if (!active) return;
 
+                console.error("Failed to load project detail:", reason);
                 setError(
-                    reason instanceof Error
-                        ? reason.message
-                        : "Gagal mengambil detail project."
+                    reason instanceof Error && reason.message === "projectNotFound"
+                        ? "projectNotFound"
+                        : "projectDataUnavailable"
                 );
 
             } finally {
@@ -1097,7 +1191,7 @@ export function ProjectDetail() {
                             <div className="project-modal-placeholder">
                                 <span className="projects-spinner" />
 
-                                <p>Memuat detail project...</p>
+                                <p>{t("loadingProjectDetail")}</p>
                             </div>
                         </div>
                     </div>
@@ -1125,16 +1219,16 @@ export function ProjectDetail() {
                         <button
                             className="modal-close"
                             onClick={closeModal}
-                            aria-label="Tutup popup"
+                            aria-label={t("closePopup")}
                         >
                             <X size={24} />
                         </button>
 
                         <div className="project-modal-content">
-                            <h2>Project tidak ditemukan</h2>
-
-                            <p>
-                                {error || "Data project tidak tersedia."}
+                            <h2>{t("projectNotFound")}</h2>
+                            <p>{error === "projectNotFound"
+                                ? t("projectNotFound")
+                                : t("projectDataUnavailable")}
                             </p>
 
                             <button
@@ -1142,7 +1236,7 @@ export function ProjectDetail() {
                                 onClick={closeModal}
                             >
                                 <ArrowLeft size={16} />
-                                Kembali ke Projects
+                                {t("backToProjects")}
                             </button>
                         </div>
                     </div>
@@ -1157,7 +1251,11 @@ export function ProjectDetail() {
 
             <ProjectModal
                 project={project}
-                categoryTitle={categoryConfig.title}
+                categoryTitle={
+                    isCategorySlug(category)
+                        ? getLocalizedCategoryTitle(category, t)
+                        : t("ourProjects")
+                }
                 onClose={closeModal}
             />
         </>
@@ -1252,17 +1350,21 @@ function getProjectGalleryLayout(
 
 function ProjectModal({
     project,
+    categoryTitle,
     onClose,
 }: {
     project: ProjectData;
     categoryTitle: string;
     onClose: () => void;
 }) {
+    const { t, language } = useLanguage();
     
     const [lightboxIndex, setLightboxIndex] =
         useState<number | null>(null);
 
     const isPbgProject = project.is_pbg === true;
+    const localizedProjectTitle = getLocalizedProjectTitle(project, language);
+    const localizedProjectDescription = getLocalizedProjectDescription(project, language);
 
     const sortedImages = [...project.images]
         .filter((image) => image.image_url)
@@ -1299,14 +1401,14 @@ function ProjectModal({
             ? [
                 {
                     src: getCmsMediaUrl(mainImagePath) ?? mainImage,
-                    alt: `${project.title} - Featured Photo`,
+                    alt: `${localizedProjectTitle} - ${language === "en" ? "Featured Photo" : "Foto utama"}`,
                 },
             ]
             : []),
 
         ...galleryImages.map((image, index) => ({
             src: getCmsMediaUrl(image.image_path) ?? image.image_url,
-            alt: `${project.title} - Photo ${index + 2}`,
+            alt: `${localizedProjectTitle} - ${language === "en" ? "Photo" : "Foto"} ${index + 2}`,
         })),
     ];
 
@@ -1404,7 +1506,7 @@ function ProjectModal({
             className="project-modal"
             role="dialog"
             aria-modal="true"
-            aria-label={project.title}
+            aria-label={`${categoryTitle} - ${localizedProjectTitle}`}
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                     onClose();
@@ -1413,11 +1515,12 @@ function ProjectModal({
         >
             <div className="project-modal-inner">
                 <button
-                    className="modal-close"
+                    type="button"
+                    className="project-modal-back"
                     onClick={onClose}
-                    aria-label="Tutup project detail"
                 >
-                    <X size={24} />
+                    <ArrowLeft size={16} />
+                    {t("backToProjects")}
                 </button>
 
                 <div className="project-modal-content">
@@ -1426,22 +1529,22 @@ function ProjectModal({
                         <div className="project-modal-information">
                             <p className="project-modal-kicker">
                                 {isPbgProject
-                                    ? "COMPANY / PROJECT INFORMATION"
-                                    : "PROJECT DETAIL"}
+                                    ? t("companyProjectInfo")
+                                    : t("projectDetailLabel")}
                             </p>
 
-                            <h2>{project.title}</h2>
+                            <h2>{localizedProjectTitle}</h2>
 
                             {isPbgProject && workArea && (
                                 <p className="project-modal-area">
-                                    Luasan Bangunan yang dibuat PBG/SLF:{" "}
+                                    {t("buildingAreaLabel")}{" "}
                                     <strong>{workArea} m²</strong>
                                 </p>
                             )}
 
-                            {project.description?.trim() && (
+                            {localizedProjectDescription?.trim() && (
                                 <p className="project-modal-description">
-                                    {project.description.trim()}
+                                    {localizedProjectDescription.trim()}
                                 </p>
                             )}
                         </div>
@@ -1455,7 +1558,7 @@ function ProjectModal({
                             tabIndex={canZoomMainImage ? 0 : undefined}
                             aria-label={
                                 canZoomMainImage
-                                    ? `Perbesar foto utama ${project.title}`
+                                    ? `${t("enlargeMainPhoto")} ${localizedProjectTitle}`
                                     : undefined
                             }
                             onClick={() => {
@@ -1476,11 +1579,11 @@ function ProjectModal({
                             {mainImage ? (
                                 <img
                                     src={mainImage}
-                                    alt={project.title}
+                                    alt={localizedProjectTitle}
                                 />
                             ) : (
                                 <div className="project-modal-placeholder">
-                                    Image not available
+                                    {t("imageUnavailable")}
                                 </div>
                             )}
 
@@ -1491,8 +1594,8 @@ function ProjectModal({
                                     </span>
 
                                     <div className="project-modal-featured-overlay">
-                                        <span>SELECTED PROJECT</span>
-                                        <strong>{project.title}</strong>
+                                        <span>{t("selectedProject")}</span>
+                                        <strong>{localizedProjectTitle}</strong>
                                     </div>
                                 </>
                             )}
@@ -1504,12 +1607,12 @@ function ProjectModal({
                         <section className="project-modal-gallery">
                             <div className="project-modal-gallery-heading">
                                 <div>
-                                    <p>PROJECT DOCUMENTATION</p>
-                                    <h3>Project Gallery</h3>
+                                    <p>{t("projectDocumentation")}</p>
+                                    <h3>{t("projectGallery")}</h3>
                                 </div>
 
                                 <span>
-                                    {galleryImages.length} PHOTOS
+                                    {galleryImages.length} {t("photos")}
                                 </span>
                             </div>
 
@@ -1527,7 +1630,7 @@ function ProjectModal({
                                                 key={image.id}
                                                 role="button"
                                                 tabIndex={0}
-                                                aria-label={`Perbesar foto ${photoNumber}`}
+                                                aria-label={`${t("enlargePhoto")} ${photoNumber}`}
                                                 style={{
                                                     gridColumn: `span ${tile.columns}`,
                                                     gridRow: `span ${tile.rows}`,
@@ -1548,7 +1651,7 @@ function ProjectModal({
                                             >
                                                 <img
                                                     src={image.image_url}
-                                                    alt={`${project.title} - Photo ${photoNumber}`}
+                                                    alt={`${localizedProjectTitle} - ${language === "en" ? "Photo" : "Foto"} ${photoNumber}`}
                                                     loading="lazy"
                                                     decoding="async"
                                                 />
@@ -1566,7 +1669,7 @@ function ProjectModal({
                                 </div>
                             ) : (
                                 <div className="project-modal-gallery-empty">
-                                    Foto galeri tambahan belum tersedia.
+                                    {t("galleryNoAdditionalPhotos")}
                                 </div>
                             )}
                         </section>
@@ -1579,7 +1682,7 @@ function ProjectModal({
                             onClick={onClose}
                         >
                             <ArrowLeft size={16} />
-                            Back to Projects
+                            {t("backToProjects")}
                         </button>
                     </div>
                 </div>
@@ -1591,7 +1694,7 @@ function ProjectModal({
                     className="project-image-lightbox"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="Preview foto project"
+                    aria-label={t("previewProjectPhoto")}
                     onMouseDown={(event) => {
                         if (event.target === event.currentTarget) {
                             setLightboxIndex(null);
@@ -1602,7 +1705,7 @@ function ProjectModal({
                         type="button"
                         className="project-image-lightbox-close"
                         onClick={() => setLightboxIndex(null)}
-                        aria-label="Tutup preview gambar"
+                        aria-label={t("closePhotoPreview")}
                     >
                         <X size={23} />
                     </button>
@@ -1613,7 +1716,7 @@ function ProjectModal({
                                 type="button"
                                 className="project-image-lightbox-nav prev"
                                 onClick={showPreviousImage}
-                                aria-label="Foto sebelumnya"
+                                aria-label={t("previousPhoto")}
                             >
                                 <ChevronLeft size={30} />
                             </button>
@@ -1622,7 +1725,7 @@ function ProjectModal({
                                 type="button"
                                 className="project-image-lightbox-nav next"
                                 onClick={showNextImage}
-                                aria-label="Foto berikutnya"
+                                aria-label={t("nextPhoto")}
                             >
                                 <ChevronRight size={30} />
                             </button>

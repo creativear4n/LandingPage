@@ -96,7 +96,7 @@ export default function Header({
             <Link
                 to="/"
                 className="brand-button"
-                aria-label="AR4N Group - Home"
+                aria-label={t("brandHome")}
                 onClick={closeNavigation}
             >
                 <Brand />

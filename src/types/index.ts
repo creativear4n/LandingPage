@@ -75,6 +75,8 @@ export interface ApiProject {
     } | null;
     category?: ApiProjectCategory | null;
     images?: ApiProjectImage[];
+    title_en?: string | null;
+    description_en?: string | null;
 }
 
 export interface ApiProjectsResponse {
@@ -94,6 +96,9 @@ export interface ApiProduct {
     descriptions: string | null;
     created_at?: string;
     updated_at?: string;
+    section_title_en?: string | null;
+    title_en?: string | null;
+    descriptions_en?: string | null;
 }
 
 export interface ApiPriceList {
@@ -141,11 +146,6 @@ export interface ApiBuildingProduct extends ApiProduct {
 export interface ApiPriceListResponse {
     price_lists: ApiPriceList[];
     building_price_lists: ApiBuildingProduct[];
-}
-
-export interface ApiProjectsResponse {
-    categories: ApiProjectCategory[];
-    projects: ApiProject[];
 }
 
 export interface Dashboard {
@@ -243,11 +243,18 @@ export interface ApiTestimonial {
 export interface ApiPbgProject {
     id: number;
     id_product?: number | null;
+
     company_name: string;
+    company_name_en?: string | null;
+
     work_area: number | string | null;
+
     description: string | null;
+    description_en?: string | null;
+
     logo_path: string | null;
     sort_order?: number;
+
     product?: {
         id: number;
         name_product: string;

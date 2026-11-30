@@ -1,4 +1,8 @@
+import {
+    useLanguage
+} from "../contexts/LanguageContext";
 import { updatePageSeo } from "../utils/seo";
+import { productContentEn } from "../locales/productContent.en";
 import {
     useEffect,
     useLayoutEffect,
@@ -78,7 +82,9 @@ type ProductProject = {
     id: number;
     id_product: number;
     title: string;
+    title_en?: string | null;
     description: string | null;
+    description_en?: string | null;
     thumbnail_path: string | null;
     thumbnail_url: string | null;
     sort_order: number;
@@ -88,8 +94,10 @@ type PbgProject = {
     id: number;
     id_product: number;
     company_name: string;
+    company_name_en?: string | null;
     work_area: string | number | null;
     description: string | null;
+    description_en?: string | null;
     logo_path: string | null;
     sort_order: number;
 };
@@ -106,32 +114,42 @@ type PriceCardData = {
     description: string | null;
     link_order: string | null;
     note: string | null;
+    title_en?: string | null;
+    description_en?: string | null;
+    note_en?: string | null;
 };
 
 type RawPriceList = {
     id: number;
     id_product: number;
     title: string;
+    title_en?: string | null;
     cross_price?: string | null;
     real_price?: string | null;
     description?: string | null;
+    description_en?: string | null;
     link_order?: string | null;
     note?: string | null;
+    note_en?: string | null;
 };
 
 type BuildingPriceItem = {
     id?: number;
     name?: string;
+    name_en?: string | null;
     price?: string | number | null;
     unit?: string | null;
     width?: string | number | null;
     height?: string | number | null;
     description?: string | null;
+    description_en?: string | null;
     note?: string | null;
+    note_en?: string | null;
 };
 
 type BuildingPriceSection = {
     name?: string;
+    name_en?: string | null;
     items?: BuildingPriceItem[];
     children?: BuildingPriceSection[];
 };
@@ -141,8 +159,11 @@ type BuildingPriceProduct = {
     name_product?: string;
     hero_image?: string | null;
     section_title?: string | null;
+    section_title_en?: string | null;
     title?: string | null;
+    title_en?: string | null;
     descriptions?: string | null;
+    descriptions_en?: string | null;
     building_price_list_sections?: BuildingPriceSection[];
 };
 
@@ -150,6 +171,11 @@ type PriceListResponseData = {
     price_lists: RawPriceList[];
     building_price_lists: BuildingPriceProduct[];
 };
+
+type TranslationMap<T extends object> = Record<
+    string,
+    Partial<T>
+>;
 
 type ProductProcessStep = {
     id: string;
@@ -726,6 +752,66 @@ const productScopeDescriptions: Record<
     },
 };
 
+function localizeProcessGroups(
+    groups: ProductProcessGroup[],
+    language: "en" | "id"
+): ProductProcessGroup[] {
+    if (language !== "en") return groups;
+    return groups.map((group) => ({
+        ...group,
+        ...(productContentEn.processGroups[group.id as keyof typeof productContentEn.processGroups] ?? {}),
+        steps: group.steps.map((step) => ({
+            ...step,
+            ...(productContentEn.processSteps[step.id as keyof typeof productContentEn.processSteps] ?? {}),
+        })),
+    }));
+}
+
+function localizeProcessSteps(
+    steps: ProductProcessStep[],
+    language: "en" | "id"
+): ProductProcessStep[] {
+    if (language !== "en") return steps;
+    
+    const translations: TranslationMap<ProductProcessStep> =
+        steps === pbgSteps
+            ? productContentEn.pbgSteps
+            : productContentEn.slfSteps;
+            
+    return steps.map((step) => ({
+        ...step,
+        ...(translations[step.id] ?? {}),
+    }));
+}
+
+function localizeAdvantages(
+    group: keyof typeof productContentEn.advantages,
+    items: ProductAdvantageItem[],
+    language: "en" | "id"
+): ProductAdvantageItem[] {
+    if (language !== "en") return items;
+    const translations = productContentEn.advantages[group];
+    return items.map((item) => ({
+        ...item,
+        ...(translations[item.number as keyof typeof translations] ?? {}),
+    }));
+}
+
+function localizeScopes(
+    group: "design" | "buildings",
+    items: ProductScopeItem[],
+    language: "en" | "id"
+): ProductScopeItem[] {
+    if (language !== "en") return items;
+
+    const translations: TranslationMap<ProductScopeItem> =
+        productContentEn.scopes[group];
+    return items.map((item) => ({
+        ...item,
+        ...(translations[item.id] ?? {}),
+    }));
+}
+
 function getCmsMediaUrl(
     path: string | null | undefined
 ): string | null {
@@ -770,20 +856,28 @@ function normalizeProjects(
                 Number(currentProductId) === Number(productId)
             );
         })
-        .map((project): ProductProject => ({
+        .map((project): ProductProject => {
+            const localized = project as typeof project & {
+                title_en?: string | null;
+                description_en?: string | null;
+            };
+            return {
             id: project.id,
             id_product: Number(
                 project.id_product ?? project.product?.id
             ),
             title: project.title,
+            title_en: localized.title_en ?? null,
             description: project.description ?? null,
+            description_en: localized.description_en ?? null,
             thumbnail_path: project.thumbnail_path ?? null,
             thumbnail_url: getCmsMediaUrl(
                 project.thumbnail_url ||
                 project.thumbnail_path
             ),
             sort_order: project.sort_order ?? 0,
-        }))
+            };
+        })
         .sort((a, b) => a.sort_order - b.sort_order);
 }
 
@@ -800,7 +894,9 @@ function normalizePbgProjects(
             id: project.id,
             id_product: Number(project.id_product),
             title: project.company_name,
+            title_en: project.company_name_en ?? null,
             description: project.description ?? null,
+            description_en: project.description_en ?? null,
             thumbnail_path: project.logo_path ?? null,
             thumbnail_url: getCmsMediaUrl(project.logo_path),
             sort_order: project.sort_order ?? 0,
@@ -845,11 +941,14 @@ function normalizeStandardPrices(
         .map((item) => ({
             id: item.id,
             title: item.title,
+            title_en: item.title_en ?? null,
             cross_price: item.cross_price ?? null,
             real_price: item.real_price ?? "",
             description: item.description ?? null,
+            description_en: item.description_en ?? null,
             link_order: item.link_order ?? null,
             note: item.note ?? null,
+            note_en: item.note_en ?? null,
         }));
 }
 
@@ -879,23 +978,26 @@ function normalizeBuildingPrices(
                         String(value).trim() !== ""
                 )
                 .join(" × ");
-            const description = [
-                section.name
-                    ? `Kategori: ${section.name}`
-                    : "",
-                dimensions
-                    ? `Ukuran: ${dimensions}`
-                    : "",
+            const sectionNameId = section.name;
+            const sectionNameEn = section.name_en || section.name;
+            const descriptionId = [
+                sectionNameId ? `Kategori: ${sectionNameId}` : "",
+                dimensions ? `Ukuran: ${dimensions}` : "",
                 item.description ?? "",
+            ]
+                .filter(Boolean)
+                .join("\n");
+            const descriptionEn = [
+                sectionNameEn ? `Category: ${sectionNameEn}` : "",
+                dimensions ? `Dimensions: ${dimensions}` : "",
+                item.description_en || item.description || "",
             ]
                 .filter(Boolean)
                 .join("\n");
             result.push({
                 id: Number(item.id ?? generatedId++),
-                title:
-                    item.name ||
-                    section.name ||
-                    "Item Building",
+                title: item.name || sectionNameId || "Item Building",
+                title_en: item.name_en || section.name_en || item.name || null,
                 cross_price: null,
                 real_price: [
                     item.price,
@@ -908,9 +1010,11 @@ function normalizeBuildingPrices(
                             String(value).trim() !== ""
                     )
                     .join(" "),
-                description: description || null,
+                description: descriptionId || null,
+                description_en: descriptionEn || null,
                 link_order: null,
                 note: item.note ?? null,
+                note_en: item.note_en ?? null,
             });
         });
         (section.children ?? []).forEach(collectItems);
@@ -1246,12 +1350,21 @@ function ProductScopePanel({
 }: {
     slug: "design" | "buildings";
 }) {
-    const content = productScopeDescriptions[slug];
+    const { language, t } = useLanguage();
+    const baseContent = productScopeDescriptions[slug];
+    const localizedSection = productContentEn.scopeSections[slug];
+    const content = language === "en"
+        ? {
+            ...baseContent,
+            ...localizedSection,
+            items: localizeScopes(slug, baseContent.items, language),
+        }
+        : baseContent;
     return (
         <div className="products-scope-content">
             <div className="products-scope-heading">
                 <span className="products-service-label">
-                    OUR SCOPE OF SERVICES
+                    {t("scopeOfServices")}
                 </span>
                 <h3>{content.title}</h3>
                 <p>{content.description}</p>
@@ -1285,82 +1398,96 @@ function ProductExplanation({
 }: {
     slug: ProductSlug;
 }) {
+    const { t, language } = useLanguage();
     const [openDropdowns, setOpenDropdowns] =
         useState<Set<string>>(() => new Set());
-    const service = productDescriptions[slug];
+    const service = language === "en"
+        ? productContentEn.descriptions[slug]
+        : productDescriptions[slug];
     const isCertification = slug === "pbg-slf";
-    const stages =
+    const baseStages =
         slug === "design"
             ? designProcessGroups
             : slug === "buildings"
                 ? buildingsProcessGroups
                 : [];
+    const stages = localizeProcessGroups(baseStages, language);
+    const localizedPbgSteps = localizeProcessSteps(pbgSteps, language);
+    const localizedSlfSteps = localizeProcessSteps(slfSteps, language);
+    const localizedDesignAdvantages = localizeAdvantages("design", designAdvantages, language);
+    const localizedBuildingAdvantages = localizeAdvantages("buildings", buildingAdvantages, language);
+    const localizedPbgImportance = localizeAdvantages("pbgImportance", pbgImportance, language);
+    const localizedPbgWhyChoose = localizeAdvantages("pbgWhyChoose", pbgWhyChoose, language);
+    const panels = productContentEn.panels;
     const dropdowns = isCertification
         ? [
             {
                 id: "pbg",
                 number: "01",
-                title: "Apa itu PBG?",
-                subtitle:
-                    "Pengertian, persyaratan, dan tahapan pengurusan PBG",
+                title: language === "en" ? "What Is PBG?" : "Apa itu PBG?",
+                subtitle: language === "en"
+                    ? "Definition, requirements, and application stages for PBG"
+                    : "Pengertian, persyaratan, dan tahapan pengurusan PBG",
             },
             {
                 id: "slf",
                 number: "02",
-                title: "Apa itu SLF?",
-                subtitle:
-                    "Pengertian dan mekanisme pembuatan Sertifikat Laik Fungsi",
+                title: language === "en" ? "What Is an SLF?" : "Apa itu SLF?",
+                subtitle: language === "en"
+                    ? "Definition and process for obtaining a Certificate of Proper Function"
+                    : "Pengertian dan mekanisme pembuatan Sertifikat Laik Fungsi",
             },
             {
                 id: "importance",
                 number: "03",
-                title: "Mengapa Bangunan Anda Membutuhkan PBG & SLF?",
-                subtitle:
-                    "Memahami pentingnya legalitas dan kelayakan fungsi bangunan",
+                title: language === "en" ? panels.pbgImportanceTitle : "Mengapa Bangunan Anda Membutuhkan PBG & SLF?",
+                subtitle: language === "en"
+                    ? "Understanding building legality and functional suitability"
+                    : "Memahami pentingnya legalitas dan kelayakan fungsi bangunan",
             },
             {
                 id: "why-ar4n",
                 number: "04",
-                title: "Mengapa Memilih AR4N GROUP untuk Pengurusan PBG & SLF?",
-                subtitle:
-                    "Pendampingan pengurusan PBG & SLF dengan pendekatan teknis dan profesional",
+                title: language === "en" ? panels.pbgWhyTitle : "Mengapa Memilih AR4N GROUP untuk Pengurusan PBG & SLF?",
+                subtitle: language === "en"
+                    ? "PBG and SLF assistance with a technical and professional approach"
+                    : "Pendampingan pengurusan PBG & SLF dengan pendekatan teknis dan profesional",
             },
         ]
         : [
             {
                 id: "overview",
                 number: "01",
-                title: `Apa itu ${service.label}?`,
-                subtitle: `Mengenal layanan ${service.label}`,
+                title: language === "en" ? `What Is ${service.label}?` : `Apa itu ${service.label}?`,
+                subtitle: language === "en" ? `Learn about our ${service.label} service` : `Mengenal layanan ${service.label}`,
             },
             ...(stages.length > 0
                 ? [
                     {
                         id: "process",
                         number: "02",
-                        title: "Tahapan Pengerjaan",
-                        subtitle:
-                            "Lihat proses pekerjaan dari awal hingga selesai",
+                        title: language === "en" ? panels.processTitle : "Tahapan Pengerjaan",
+                        subtitle: language === "en" ? panels.processSubtitle : "Lihat proses pekerjaan dari awal hingga selesai",
                     },
                 ]
                 : []),
             {
                 id: "advantages",
                 number: "03",
-                title: "Mengapa Memilih AR4N GROUP?",
-                subtitle:
-                    slug === "buildings"
-                        ? "Perencanaan bangunan dengan fungsi, karakter, dan nilai jangka panjang."
-                        : "Lebih dari sekadar desain, kami hadir dengan solusi yang tepat.",
+                title: language === "en"
+                    ? "Why Choose AR4N GROUP?"
+                    : "Mengapa Memilih AR4N GROUP?",
+                subtitle: language === "en"
+                    ? (slug === "buildings" ? "Building planning with function, character, and long-term value." : "More than design: practical solutions tailored to your needs.")
+                    : (slug === "buildings" ? "Perencanaan bangunan dengan fungsi, karakter, dan nilai jangka panjang." : "Lebih dari sekadar desain, kami hadir dengan solusi yang tepat."),
             },
             {
                 id: "scope",
                 number: "04",
-                title: "Lingkup Layanan",
-                subtitle:
-                    slug === "buildings"
-                        ? "Ruang lingkup pembangunan, interior, dan furniture"
-                        : "Ruang lingkup desain dan perencanaan yang kami kerjakan",
+                title: language === "en" ? "Service Scope" : "Lingkup Layanan",
+                subtitle: language === "en"
+                    ? (slug === "buildings" ? "Construction, interior, and furniture services" : "The design and planning services we provide")
+                    : (slug === "buildings" ? "Ruang lingkup pembangunan, interior, dan furniture" : "Ruang lingkup desain dan perencanaan yang kami kerjakan"),
             },
         ];
     function toggleDropdown(id: string) {
@@ -1377,14 +1504,16 @@ function ProductExplanation({
     return (
         <section className="products-explanation-section page-width">
             <div className="products-explanation-heading">
-                <p>OUR SERVICES</p>
+                <p>{t("ourServices")}</p>
                 <h2>{service.title}</h2>
                 <span>
-                    {slug === "design"
-                        ? "Layanan jasa arsitek dan desain interior untuk hunian serta bangunan komersial, mulai dari konsultasi hingga gambar kerja."
-                        : slug === "buildings"
-                            ? "Layanan kontraktor untuk pembangunan, renovasi, interior, dan penyelesaian bangunan."
-                            : "Pendampingan pengurusan legalitas dan kelayakan fungsi bangunan melalui layanan PBG dan SLF."}
+                    {language === "en"
+                        ? productContentEn.descriptions[slug].intro
+                        : slug === "design"
+                            ? "Layanan jasa arsitek dan desain interior untuk hunian serta bangunan komersial, mulai dari konsultasi hingga gambar kerja."
+                            : slug === "buildings"
+                                ? "Layanan kontraktor untuk pembangunan, renovasi, interior, dan penyelesaian bangunan."
+                                : "Pendampingan pengurusan legalitas dan kelayakan fungsi bangunan melalui layanan PBG dan SLF."}
                 </span>
             </div>
             <div className="products-explanation-groups">
@@ -1397,7 +1526,7 @@ function ProductExplanation({
                             <div className="certification-content">
                                 <div className="products-service-description">
                                     <span className="products-service-label">
-                                        PERSETUJUAN BANGUNAN GEDUNG
+                                        {t("scopeOfServices")}
                                     </span>
                                     <h3>{service.title}</h3>
                                     <p>{service.description}</p>
@@ -1408,15 +1537,15 @@ function ProductExplanation({
                                             01
                                         </span>
                                         <div>
-                                            <h3>Tahapan Proses PBG</h3>
+                                            <h3>{language === "en" ? panels.pbgTitle : "Tahapan Proses PBG"}</h3>
                                             <p>
-                                                Proses pengurusan PBG dari pengumpulan data hingga penerbitan.
+                                                {language === "en" ? panels.pbgDescription : "Proses pengurusan PBG dari pengumpulan data hingga penerbitan."}
                                             </p>
                                         </div>
                                     </div>
                                     <AnimatedProcessFlow
                                         key={`${slug}-pbg`}
-                                        steps={pbgSteps}
+                                        steps={localizedPbgSteps}
                                     />
                                 </section>
                             </div>
@@ -1426,11 +1555,11 @@ function ProductExplanation({
                             <div className="certification-content">
                                 <div className="products-service-description">
                                     <span className="products-service-label">
-                                        SERTIFIKAT LAIK FUNGSI
+                                        {language === "en" ? panels.slfLabel : "SERTIFIKAT LAIK FUNGSI"}
                                     </span>
-                                    <h3>Sertifikat Laik Fungsi (SLF)</h3>
+                                    <h3>{language === "en" ? panels.slfTitle : "Sertifikat Laik Fungsi (SLF)"}</h3>
                                     <p>
-                                        Sertifikat Laik Fungsi (SLF) merupakan sertifikat yang menyatakan bahwa bangunan gedung telah memenuhi persyaratan kelaikan fungsi sebelum dimanfaatkan sesuai peruntukannya.
+                                        {language === "en" ? panels.slfDescription : "Sertifikat Laik Fungsi (SLF) merupakan sertifikat yang menyatakan bahwa bangunan gedung telah memenuhi persyaratan kelaikan fungsi sebelum dimanfaatkan sesuai peruntukannya."}
                                     </p>
                                 </div>
                                 <section className="products-process-phase">
@@ -1439,15 +1568,15 @@ function ProductExplanation({
                                             01
                                         </span>
                                         <div>
-                                            <h3>Mekanisme Pembuatan SLF</h3>
+                                            <h3>{language === "en" ? panels.slfProcessTitle : "Mekanisme Pembuatan SLF"}</h3>
                                             <p>
-                                                Tahapan pengurusan Sertifikat Laik Fungsi dari persiapan persyaratan hingga sertifikat diterbitkan.
+                                                {language === "en" ? panels.slfProcessDescription : "Tahapan pengurusan Sertifikat Laik Fungsi dari persiapan persyaratan hingga sertifikat diterbitkan."}
                                             </p>
                                         </div>
                                     </div>
                                     <AnimatedProcessFlow
                                         key={`${slug}-slf`}
-                                        steps={slfSteps}
+                                        steps={localizedSlfSteps}
                                     />
                                 </section>
                             </div>
@@ -1455,19 +1584,19 @@ function ProductExplanation({
                     } else if (isCertification && dropdown.id === "importance") {
                         panelContent = (
                             <ProductAdvantagesPanel
-                                label="BUILDING LEGALITY & FUNCTION"
-                                title="Mengapa Bangunan Anda Membutuhkan PBG & SLF?"
-                                description="Bangunan yang baik bukan hanya tentang bagaimana ia dibangun, tetapi juga bagaimana legalitas dan kelayakan fungsinya terpenuhi. Setiap bangunan memiliki tanggung jawab terhadap keselamatan dan kenyamanan penggunanya. Berdasarkan ketentuan penyelenggaraan bangunan gedung, aspek legalitas dan pemenuhan standar teknis menjadi bagian penting yang perlu diperhatikan, mulai dari tahap perencanaan hingga bangunan siap dimanfaatkan."
-                                items={pbgImportance}
+                                label={language === "en" ? panels.pbgImportanceLabel : "LEGALITAS & FUNGSI BANGUNAN"}
+                                title={language === "en" ? panels.pbgImportanceTitle : "Mengapa Bangunan Anda Membutuhkan PBG & SLF?"}
+                                description={language === "en" ? panels.pbgImportanceDescription : "Bangunan yang baik bukan hanya tentang bagaimana ia dibangun, tetapi juga bagaimana legalitas dan kelayakan fungsinya terpenuhi. Setiap bangunan memiliki tanggung jawab terhadap keselamatan dan kenyamanan penggunanya. Berdasarkan ketentuan penyelenggaraan bangunan gedung, aspek legalitas dan pemenuhan standar teknis menjadi bagian penting yang perlu diperhatikan, mulai dari tahap perencanaan hingga bangunan siap dimanfaatkan."}
+                                items={localizedPbgImportance}
                             />
                         );
                     } else if (isCertification && dropdown.id === "why-ar4n") {
                         panelContent = (
                             <ProductAdvantagesPanel
-                                label="WHY CHOOSE AR4N GROUP"
-                                title="Mengapa Memilih AR4N GROUP untuk Pengurusan PBG & SLF?"
-                                description="Lebih dari sekadar mengurus dokumen, kami memahami proses dan aspek teknis yang menjadi bagian penting dari legalitas bangunan Anda. Setiap bangunan memiliki karakteristik, fungsi, dan persyaratan yang berbeda. AR4N GROUP hadir untuk membantu memahami kebutuhan tersebut melalui pendekatan yang terarah, mulai dari penyiapan dokumen hingga pendampingan proses pengajuan sesuai ketentuan yang berlaku."
-                                items={pbgWhyChoose}
+                                label={t("whyChooseUs")}
+                                title={language === "en" ? panels.pbgWhyTitle : "Mengapa Memilih AR4N GROUP untuk Pengurusan PBG & SLF?"}
+                                description={language === "en" ? panels.pbgWhyDescription : "Lebih dari sekadar mengurus dokumen, kami memahami proses dan aspek teknis yang menjadi bagian penting dari legalitas bangunan Anda. Setiap bangunan memiliki karakteristik, fungsi, dan persyaratan yang berbeda. AR4N GROUP hadir untuk membantu memahami kebutuhan tersebut melalui pendekatan yang terarah, mulai dari penyiapan dokumen hingga pendampingan proses pengajuan sesuai ketentuan yang berlaku."}
+                                items={localizedPbgWhyChoose}
                             />
                         );
                     } else if (dropdown.id === "overview") {
@@ -1483,18 +1612,14 @@ function ProductExplanation({
                     } else if (dropdown.id === "advantages") {
                         panelContent = (
                             <ProductAdvantagesPanel
-                                label="WHY CHOOSE AR4N GROUP"
-                                title={
-                                    slug === "buildings"
-                                        ? "Mengapa Memilih AR4N GROUP untuk Perencanaan Bangunan?"
-                                        : "Mengapa Memilih AR4N GROUP sebagai Mitra Perencanaan?"
-                                }
-                                description={
-                                    slug === "buildings"
-                                        ? "Kami tidak sekadar merancang bangunan, tetapi menghadirkan ruang yang memiliki fungsi, karakter, dan nilai jangka panjang."
-                                        : "Lebih dari sekadar desain, kami hadir dengan solusi yang tepat."
-                                }
-                                items={slug === "buildings" ? buildingAdvantages : designAdvantages}
+                                label={t("whyChooseUs")}
+                                title={language === "en"
+                                    ? (slug === "buildings" ? panels.buildingsAdvantagesTitle : panels.designAdvantagesTitle)
+                                    : (slug === "buildings" ? "Mengapa Memilih AR4N GROUP untuk Perencanaan Bangunan?" : "Mengapa Memilih AR4N GROUP sebagai Mitra Perencanaan?")}
+                                description={language === "en"
+                                    ? (slug === "buildings" ? panels.buildingsAdvantagesDescription : panels.designAdvantagesDescription)
+                                    : (slug === "buildings" ? "Kami tidak sekadar merancang bangunan, tetapi menghadirkan ruang yang memiliki fungsi, karakter, dan nilai jangka panjang." : "Lebih dari sekadar desain, kami hadir dengan solusi yang tepat.")}
+                                items={slug === "buildings" ? localizedBuildingAdvantages : localizedDesignAdvantages}
                             />
                         );
                     } else if (dropdown.id === "scope" && !isCertification) {
@@ -1584,10 +1709,16 @@ function ProductPriceCard({
     index,
     onOrder,
 }: {
+    
     item: PriceCardData;
     index: number;
     onOrder: (item: PriceCardData) => void;
 }) {
+
+    const { t, language } = useLanguage();
+    const title = language === "en" ? item.title_en || item.title : item.title;
+    const description = language === "en" ? item.description_en || item.description : item.description;
+    const note = language === "en" ? item.note_en || item.note : item.note;
     return (
         <article
             className="products-price-card"
@@ -1599,7 +1730,7 @@ function ProductPriceCard({
                 <span className="products-price-number">
                     {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3>{item.title}</h3>
+                <h3>{title}</h3>
                 <span className="products-price-line" />
             </div>
             {item.cross_price && (
@@ -1608,14 +1739,14 @@ function ProductPriceCard({
                 </div>
             )}
             <div className="products-real-price">
-                {item.real_price || "Hubungi kami"}
+                {item.real_price || t("contactUs")}
             </div>
             <div className="products-price-description">
-                {item.description}
+                {description}
             </div>
-            {item.note && (
+            {note && (
                 <p className="products-price-note">
-                    {item.note}
+                    {note}
                 </p>
             )}
             <button
@@ -1623,7 +1754,7 @@ function ProductPriceCard({
                 className="products-order-button"
                 onClick={() => onOrder(item)}
             >
-                ORDER PACKAGE
+                {t("orderPackage")}
                 <ArrowUpRight size={15} />
             </button>
         </article>
@@ -1638,6 +1769,9 @@ function ProductInquiryModal({
     item: PriceCardData;
     onClose: () => void;
 }) {
+    const { t, language } = useLanguage();
+    const itemTitle = language === "en" ? item.title_en || item.title : item.title;
+
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
 
@@ -1673,10 +1807,13 @@ function ProductInquiryModal({
         }
 
         const message = [
-            `Halo min ar4n.. saya ${name}, yang beralamat di ${address}.`,
-            `Mau info lebih lanjut tentang paket ${item.title} untuk luas tanah: ${landArea} m² dan luas bangunan: ${buildingArea} m².`,
-            `Nomor telepon saya: ${phone}.`,
-            "Mohon konfirmasi nya ya min.... Terima kasih",
+            `${t("whatsappGreeting")} ${name}.`,
+            `${t("whatsappAddress")}: ${address}.`,
+            `${t("whatsappPackage")} ${itemTitle}.`,
+            `${t("whatsappLandArea")}: ${landArea} m².`,
+            `${t("whatsappBuildingArea")}: ${buildingArea} m².`,
+            `${t("whatsappPhone")}: ${phone}.`,
+            t("whatsappClosing"),
         ].join("\n\n");
 
         const whatsappUrl =
@@ -1702,29 +1839,28 @@ function ProductInquiryModal({
             >
                 <div className="product-inquiry-header">
                     <div>
-                        <span>AR4N GROUP · PACKAGE INQUIRY</span>
+                        <span>{t("packageInquiryLabel")}</span>
+
                         <h2 id="product-inquiry-title">
-                            Form Konsultasi Paket
+                            {t("packageInquiryTitle")}
                         </h2>
-                        <p>
-                            Lengkapi informasi berikut agar tim kami
-                            dapat membantu kebutuhan proyek Anda.
-                        </p>
+
+                        <p>{t("packageInquiryDescription")}</p>
                     </div>
 
                     <button
                         type="button"
                         className="product-inquiry-close"
                         onClick={onClose}
-                        aria-label="Tutup formulir"
+                        aria-label={t("closeForm")}
                     >
                         ×
                     </button>
                 </div>
 
                 <div className="product-inquiry-selected">
-                    <span>Paket yang dipilih</span>
-                    <strong>{item.title}</strong>
+                    <span>{t("selectedPackage")}</span>
+                    <strong>{itemTitle}</strong>
                 </div>
 
                 <form
@@ -1733,13 +1869,13 @@ function ProductInquiryModal({
                 >
                     <div className="product-inquiry-field">
                         <label htmlFor="inquiry-name">
-                            Nama Lengkap
+                            {t("fullName")}
                         </label>
                         <input
                             id="inquiry-name"
                             type="text"
                             name="name"
-                            placeholder="Masukkan nama lengkap"
+                            placeholder={t("namePlaceholder")}
                             maxLength={150}
                             autoComplete="name"
                             required
@@ -1748,12 +1884,12 @@ function ProductInquiryModal({
 
                     <div className="product-inquiry-field">
                         <label htmlFor="inquiry-address">
-                            Alamat Lengkap
+                            {t("fullAddress")}
                         </label>
                         <textarea
                             id="inquiry-address"
                             name="address"
-                            placeholder="Masukkan alamat lokasi proyek"
+                            placeholder={t("addressPlaceholder")}
                             rows={3}
                             autoComplete="street-address"
                             required
@@ -1763,7 +1899,7 @@ function ProductInquiryModal({
                     <div className="product-inquiry-grid">
                         <div className="product-inquiry-field">
                             <label htmlFor="inquiry-land-area">
-                                Luas Tanah (m²)
+                                {t("landArea")}
                             </label>
                             <input
                                 id="inquiry-land-area"
@@ -1771,14 +1907,14 @@ function ProductInquiryModal({
                                 name="land_area"
                                 min="0.01"
                                 step="any"
-                                placeholder="Contoh: 120"
+                                placeholder={t("areaPlaceholder")}
                                 required
                             />
                         </div>
 
                         <div className="product-inquiry-field">
                             <label htmlFor="inquiry-building-area">
-                                Luas Bangunan (m²)
+                                {t("buildingArea")}
                             </label>
                             <input
                                 id="inquiry-building-area"
@@ -1786,7 +1922,7 @@ function ProductInquiryModal({
                                 name="building_area"
                                 min="0.01"
                                 step="any"
-                                placeholder="Contoh: 90"
+                                placeholder={t("areaPlaceholder")}
                                 required
                             />
                         </div>
@@ -1794,13 +1930,13 @@ function ProductInquiryModal({
 
                     <div className="product-inquiry-field">
                         <label htmlFor="inquiry-phone">
-                            Nomor Telepon / WhatsApp
+                            {t("phoneWhatsapp")}
                         </label>
                         <input
                             id="inquiry-phone"
                             type="tel"
                             name="phone"
-                            placeholder="Contoh: 081234567890"
+                            placeholder={t("phonePlaceholder")}
                             minLength={8}
                             maxLength={20}
                             autoComplete="tel"
@@ -1814,21 +1950,20 @@ function ProductInquiryModal({
                             className="product-inquiry-cancel"
                             onClick={onClose}
                         >
-                            Batal
+                            {t("cancel")}
                         </button>
 
                         <button
                             type="submit"
                             className="product-inquiry-submit"
                         >
-                            Lanjut ke WhatsApp
+                            {t("continueWhatsapp")}
                             <ArrowUpRight size={17} />
                         </button>
                     </div>
 
                     <p className="product-inquiry-note">
-                        Informasi ini akan dikirim ke WhatsApp AR4N Group
-                        untuk keperluan konsultasi paket.
+                        {t("whatsappNote")}
                     </p>
                 </form>
             </section>
@@ -1837,6 +1972,7 @@ function ProductInquiryModal({
 }
 
 export default function Products() {
+    const { t, language } = useLanguage();
     const { slug } = useParams();
     const productSlug = slug as ProductSlug;
     const config = productRoutes[productSlug];
@@ -1852,13 +1988,18 @@ export default function Products() {
     const [error, setError] = useState<string | null>(null);
     const pointerStartX = useRef<number | null>(null);
     useEffect(() => {
-        const seo = productSeo[productSlug];
+        const seo = language === "en"
+            ? productContentEn.seo[productSlug]
+            : productSeo[productSlug];
 
         if (!seo) {
             updatePageSeo({
-                title: "404 | Products Tidak Ditemukan - AR4N Group",
-                description:
-                    "Kategori layanan yang Anda cari tidak ditemukan.",
+                title: language === "en"
+                    ? "404 | Product Not Found - AR4N Group"
+                    : "404 | Products Tidak Ditemukan - AR4N Group",
+                description: language === "en"
+                    ? "The requested service category could not be found."
+                    : "Kategori layanan yang Anda cari tidak ditemukan.",
                 path: window.location.pathname,
                 robots: "noindex,follow",
                 breadcrumbs: [],
@@ -1868,9 +2009,9 @@ export default function Products() {
         }
 
         const breadcrumbNames: Record<ProductSlug, string> = {
-            design: "Design",
-            buildings: "Buildings",
-            "pbg-slf": "PBG & SLF",
+            design: t("design"),
+            buildings: t("buildings"),
+            "pbg-slf": t("pbgSlf"),
         };
 
         updatePageSeo({
@@ -1879,7 +2020,7 @@ export default function Products() {
             path: `/products/${productSlug}`,
             breadcrumbs: [
                 {
-                    name: "Home",
+                    name: t("home"),
                     path: "/",
                 },
                 {
@@ -1894,7 +2035,7 @@ export default function Products() {
             areaServed: "Cirebon, Jawa Barat, Indonesia",
         },
         });
-    }, [productSlug]);
+    }, [productSlug, language]);
     
     useEffect(() => {
         function updateCarouselStep() {
@@ -1915,7 +2056,7 @@ export default function Products() {
     useEffect(() => {
         if (!config) {
             setLoading(false);
-            setError("Kategori produk tidak ditemukan.");
+            setError("notFound");
             return;
         }
         let active = true;
@@ -1984,11 +2125,8 @@ export default function Products() {
                 if (!active) {
                     return;
                 }
-                setError(
-                    reason instanceof Error
-                        ? reason.message
-                        : "Gagal mengambil data Products."
-                );
+                console.error("Failed to load product page:", reason);
+                setError("loadFailed");
             } finally {
                 if (active) {
                     setLoading(false);
@@ -2040,7 +2178,7 @@ export default function Products() {
         return (
             <MainLayout page="about">
                 <div className="page-width section-pad">
-                    <h1>Halaman Products tidak ditemukan.</h1>
+                    <h1>{t("productsNotFound")}</h1>
                 </div>
             </MainLayout>
         );
@@ -2050,7 +2188,7 @@ export default function Products() {
             <MainLayout page={config.page}>
                 <div className="products-loading">
                     <span className="products-loading-indicator" />
-                    <p>Memuat data Products...</p>
+                    <p>{t("loadingProducts")}</p>
                 </div>
             </MainLayout>
         );
@@ -2059,19 +2197,35 @@ export default function Products() {
         return (
             <MainLayout page={config.page}>
                 <div className="page-width section-pad products-error">
-                    <h2>Konten belum dapat dimuat</h2>
-                    <p>{error}</p>
+                    <h2>{t("contentLoadError")}</h2>
+
+                    <p>{error === "notFound" ? t("productsNotFound") : t("productsLoadError")}</p>
+
                     <button
                         type="button"
                         className="outline-button"
                         onClick={() => window.location.reload()}
                     >
-                        Coba lagi
+                        {t("productRetry")}
                     </button>
                 </div>
             </MainLayout>
         );
     }
+    const localizedApiProduct = product as (ApiProduct & {
+        section_title_en?: string | null;
+        title_en?: string | null;
+        descriptions_en?: string | null;
+    }) | null;
+    const localizedProductSectionTitle = language === "en"
+        ? localizedApiProduct?.section_title_en || product?.section_title
+        : product?.section_title;
+    const localizedProductTitle = language === "en"
+        ? localizedApiProduct?.title_en || product?.title
+        : product?.title;
+    const localizedProductDescription = language === "en"
+        ? localizedApiProduct?.descriptions_en || product?.descriptions
+        : product?.descriptions;
     const heroImage = getImageUrl(heroImagePath);
     return (
         <>
@@ -2081,28 +2235,22 @@ export default function Products() {
                     {heroImage && (
                         <img
                             src={heroImage}
-                            alt={
-                                product?.name_product ??
-                                "AR4N Group Products"
-                            }
+                            alt={t("ourServices")}
                         />
                     )}
                     <div className="inner-hero-shade" />
                     <h1>
                         {productSlug === "design"
-                            ? "Design"
+                            ? t("design")
                             : productSlug === "buildings"
-                                ? "Buildings"
-                                : "PBG & SLF"}
+                                ? t("buildings")
+                                : t("pbgSlf")}
                     </h1>
                 </section>
                 <section className="products-dark-section">
                     <section className="products-project-section page-width">
                         <div className="products-project-heading">
-                            <p>
-                                Berikut adalah beberapa Project yang
-                                sudah kami selesaikan
-                            </p>
+                            <p>{t("projectsIntro")}</p>
                         </div>
                         {projects.length > 0 ? (
                             <div className="products-carousel">
@@ -2110,7 +2258,7 @@ export default function Products() {
                                     <button
                                         className="products-carousel-arrow products-carousel-prev"
                                         onClick={() => moveCarousel(-1)}
-                                        aria-label="Previous project"
+                                        aria-label={t("previousProject")}
                                     >
                                         <ChevronLeft size={58} />
                                     </button>
@@ -2166,7 +2314,7 @@ export default function Products() {
                                                     distance === 0 ? "is-active" : "is-side"
                                                 } ${productSlug === "pbg-slf" ? "is-pbg-logo" : ""}`}
                                                 style={style}
-                                                aria-label={project.title}
+                                                aria-label={(language === "en" ? project.title_en?.trim() : null) || project.title?.trim() || t("companyNameUnavailable")}
                                             >
                                                 {productSlug === "pbg-slf" ? (
                                                     <>
@@ -2174,7 +2322,7 @@ export default function Products() {
                                                             {thumbnail ? (
                                                                 <img
                                                                     src={thumbnail}
-                                                                    alt={`Logo ${project.title}`}
+                                                                    alt={`Logo ${(language === "en" ? project.title_en : null) || project.title}`}
                                                                     className="products-project-logo-image"
                                                                     draggable={false}
                                                                 />
@@ -2183,13 +2331,13 @@ export default function Products() {
                                                             )}
                                                         </div>
                                                         <span className="products-project-logo-name">
-                                                            {project.title?.trim() || "Nama perusahaan belum tersedia"}
+                                                            {(language === "en" ? project.title_en?.trim() : null) || project.title?.trim() || t("companyNameUnavailable")}
                                                         </span>
                                                     </>
                                                 ) : thumbnail ? (
                                                     <img
                                                         src={thumbnail}
-                                                        alt={project.title}
+                                                        alt={(language === "en" ? project.title_en : null) || project.title}
                                                         draggable={false}
                                                     />
                                                 ) : (
@@ -2203,7 +2351,7 @@ export default function Products() {
                                     <button
                                         className="products-carousel-arrow products-carousel-next"
                                         onClick={() => moveCarousel(1)}
-                                        aria-label="Next project"
+                                        aria-label={t("nextProject")}
                                     >
                                         <ChevronRight size={58} />
                                     </button>
@@ -2211,7 +2359,7 @@ export default function Products() {
                             </div>
                         ) : (
                             <div className="products-project-empty">
-                                Belum ada project untuk kategori ini.
+                                {t("noProjectsCategory")}
                             </div>
                         )}
                         <div className="products-more-projects-wrap">
@@ -2220,7 +2368,7 @@ export default function Products() {
                                 className="products-more-projects-button"
                             >
                                 <span className="products-more-projects-text">
-                                    EXPLORE PROJECTS
+                                    {t("exploreProjects")}
                                 </span>
                                 <span className="products-more-projects-arrow">
                                     <ArrowUpRight size={17} />
@@ -2235,13 +2383,14 @@ export default function Products() {
                     <section className="products-price-section page-width">
                         <div className="products-price-heading">
                             <p>
-                                {product?.section_title || "PRICE LIST"}
+                                {localizedProductSectionTitle || t("priceListFallback")}
                             </p>
+
                             <h2>
-                                {product?.title || "Paket Jasa"}
+                                {localizedProductTitle || t("servicePackagesFallback")}
                             </h2>
                             <div>
-                                {product?.descriptions}
+                                {localizedProductDescription}
                             </div>
                         </div>
                         {priceCards.length > 0 ? (
@@ -2257,7 +2406,7 @@ export default function Products() {
                             </div>
                         ) : (
                             <div className="products-price-empty">
-                                Belum ada pricelist untuk kategori ini.
+                                {t("noPriceList")}
                             </div>
                         )}
                     </section>

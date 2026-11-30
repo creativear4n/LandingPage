@@ -1,4 +1,5 @@
 import { updatePageSeo } from "../utils/seo";
+import { useLanguage } from "../contexts/LanguageContext";
 import {
     useEffect,
     useId,
@@ -33,21 +34,48 @@ const fallbackImages = {
     profile: "/assets/home/image_2.png",
 };
 
+type LocalizedTeamMember = AboutTeamMember & {
+    position_en?: string | null;
+    certifications_en?: string | null;
+    description_en?: string | null;
+};
+
+type LocalizedAboutUs = Omit<AboutUs, "team_members"> & {
+    profile_title_en?: string | null;
+    description_en?: string | null;
+    philosophy_en?: string | null;
+    team_members: LocalizedTeamMember[];
+};
+
 function normalizeAboutUs(
     data: ApiAboutUs | null
-): AboutUs | null {
+): LocalizedAboutUs | null {
     if (!data) {
         return null;
     }
 
+    const localizedData = data as ApiAboutUs & {
+        profile_title_en?: string | null;
+        description_en?: string | null;
+        philosophy_en?: string | null;
+        team_members?: (AboutTeamMember & {
+            position_en?: string | null;
+            certifications_en?: string | null;
+            description_en?: string | null;
+        })[];
+    };
+
     return {
         id: data.id,
         profile_title: data.profile_title,
+        profile_title_en: localizedData.profile_title_en ?? null,
         description: data.description,
+        description_en: localizedData.description_en ?? null,
         philosophy: data.philosophy,
+        philosophy_en: localizedData.philosophy_en ?? null,
         hero_image_url: getImageUrl(data.hero_image),
         profile_image_url: getImageUrl(data.profile_image),
-        team_members: (data.team_members ?? [])
+        team_members: (localizedData.team_members ?? [])
             .filter((member) => member.is_active)
             .sort(
                 (a, b) => a.sort_order - b.sort_order
@@ -57,7 +85,7 @@ function normalizeAboutUs(
                 photo_url: getImageUrl(
                     member.photo_url || member.photo_path
                 ),
-            })),
+            })) as LocalizedTeamMember[],
     };
 }
 
@@ -66,6 +94,7 @@ function InnerHero({
 }: {
     image: string | null;
 }) {
+    const { t } = useLanguage();
     const [imageSrc, setImageSrc] = useState(
         image || fallbackImages.hero
     );
@@ -78,7 +107,7 @@ function InnerHero({
         <section className="inner-hero about-hero-motion">
             <img
                 src={imageSrc}
-                alt="AR4N Group About Us"
+                alt={t("aboutHeroAlt")}
                 onError={() => {
                     if (imageSrc !== fallbackImages.hero) {
                         setImageSrc(fallbackImages.hero);
@@ -88,7 +117,7 @@ function InnerHero({
 
             <div className="inner-hero-shade" />
 
-            <h1>ABOUT US</h1>
+            <h1>{t("aboutHeading")}</h1>
         </section>
     );
 }
@@ -111,20 +140,18 @@ function PhilosophyAccordion({
 }: {
     content: string;
 }) {
+    const { t } = useLanguage();
     const [isOpen, setIsOpen] =useState(false);
     const panelId = `about-philosophy-${useId().replace(/:/g, "")}`;
 
     return (
         <section className="products-explanation-section page-width about-philosophy-section about-scroll-reveal about-philosophy-motion">
             <div className="products-explanation-heading">
-                <p>OUR PHILOSOPHY</p>
+                <p>{t("philosophyEyebrow")}</p>
 
-                <h2>Principles That Guide Us</h2>
+                <h2>{t("philosophyTitle")}</h2>
 
-                <span>
-                    Nilai dan prinsip yang menjadi landasan
-                    setiap langkah AR4N Group.
-                </span>
+                <span>{t("philosophyIntro")}</span>
             </div>
 
             <div className="products-explanation-groups">
@@ -142,12 +169,11 @@ function PhilosophyAccordion({
                         
                         <span className="products-explanation-title-wrap">
                             <strong className="products-explanation-title">
-                                Philosophy AR4N Group
+                                {t("philosophyName")}
                             </strong>
 
                             <span className="products-explanation-subtitle">
-                                Nilai, Prinsip dan Cara Pandang
-                                dalam setiap Pekerjaan.
+                                {t("philosophySubtitle")}
                             </span>
                         </span>
 
@@ -185,6 +211,7 @@ function ProfileImage({
     image: string | null;
     onLoad: () => void;
 }) {
+    const { t } = useLanguage();
     const [imageSrc, setImageSrc] = useState(
         image || fallbackImages.profile
     );
@@ -196,7 +223,7 @@ function ProfileImage({
     return (
         <img
             src={imageSrc}
-            alt="AR4N Group Profile"
+            alt={t("aboutProfileAlt")}
             decoding="async"
             fetchPriority="high"
             onLoad={onLoad}
@@ -212,10 +239,11 @@ function ProfileImage({
 function TeamCarousel({
     members,
 }: {
-    members: AboutTeamMember[];
+    members: LocalizedTeamMember[];
 }) {
+    const { t, language } = useLanguage();
     const [selectedMember, setSelectedMember] =
-    useState<AboutTeamMember | null>(null);
+    useState<LocalizedTeamMember | null>(null);
 
     const [activeIndex, setActiveIndex] = useState(0);
     const [carouselStep, setCarouselStep] = useState(190);
@@ -319,8 +347,8 @@ function TeamCarousel({
     return (
         <section className="team-section page-width about-scroll-reveal about-team-motion">
             <div className="team-heading">
-                <h2>OUR TEAM</h2>
-                <p>The People Behind AR4N Group</p>
+                <h2>{t("teamHeading")}</h2>
+                <p>{t("teamSubtitle")}</p>
             </div>
 
             <div className="team-carousel">
@@ -331,7 +359,7 @@ function TeamCarousel({
                         type="button"
                         className="team-carousel-arrow team-carousel-arrow--prev"
                         onClick={() => moveCarousel(-1)}
-                        aria-label="Anggota sebelumnya"
+                        aria-label={t("previousMember")}
                     >
                         <ChevronLeft size={58} strokeWidth={1.8} />
                     </button>
@@ -387,7 +415,7 @@ function TeamCarousel({
 
                                     setSelectedMember(member);
                                 }}
-                                aria-label={`Lihat profil ${member.name}`}
+                                aria-label={`${t("viewMemberProfile")} ${member.name}`}
                             >
                                 <div className="team-card__photo-stage">
 
@@ -420,9 +448,13 @@ function TeamCarousel({
                                     <div className="team-card__info">
                                         <h3>{member.name}</h3>
 
-                                        {member.position && (
+                                        {(language === "en"
+                                            ? member.position_en || member.position
+                                            : member.position) && (
                                             <p className="team-card__position">
-                                                {member.position}
+                                                {language === "en"
+                                                    ? member.position_en || member.position
+                                                    : member.position}
                                             </p>
                                         )}
                                     </div>
@@ -439,7 +471,7 @@ function TeamCarousel({
                         type="button"
                         className="team-carousel-arrow team-carousel-arrow--next"
                         onClick={() => moveCarousel(1)}
-                        aria-label="Anggota berikutnya"
+                        aria-label={t("nextMember")}
                     >
                         <ChevronRight size={58} strokeWidth={1.8} />
                     </button>
@@ -457,14 +489,14 @@ function TeamCarousel({
                             className="team-modal__dialog"
                             role="dialog"
                             aria-modal="true"
-                            aria-label={`Profil ${selectedMember.name}`}
+                            aria-label={`${t("memberProfile")} ${selectedMember.name}`}
                             onClick={(event) => event.stopPropagation()}
                         >
                             <button
                                 type="button"
                                 className="team-modal__close"
                                 onClick={() => setSelectedMember(null)}
-                                aria-label="Tutup profil"
+                                aria-label={t("closeProfile")}
                             >
                                 ×
                             </button>
@@ -484,28 +516,40 @@ function TeamCarousel({
 
                             <div className="team-modal__content">
                                 <span className="team-modal__eyebrow">
-                                    AR4N GROUP · TEAM PROFILE
+                                    AR4N GROUP · {t("memberProfile").toUpperCase()}
                                 </span>
 
                                 <h3>{selectedMember.name}</h3>
 
-                                {selectedMember.position && (
+                                {(language === "en"
+                                    ? selectedMember.position_en || selectedMember.position
+                                    : selectedMember.position) && (
                                     <p className="team-modal__position">
-                                        {selectedMember.position}
+                                        {language === "en"
+                                            ? selectedMember.position_en || selectedMember.position
+                                            : selectedMember.position}
                                     </p>
                                 )}
 
-                                {selectedMember.certifications && (
+                                {(language === "en"
+                                    ? selectedMember.certifications_en || selectedMember.certifications
+                                    : selectedMember.certifications) && (
                                     <div className="team-modal__detail">
-                                        <span>Certification</span>
-                                        <p>{selectedMember.certifications}</p>
+                                        <span>{t("certification")}</span>
+                                        <p>{language === "en"
+                                            ? selectedMember.certifications_en || selectedMember.certifications
+                                            : selectedMember.certifications}</p>
                                     </div>
                                 )}
 
-                                {selectedMember.description && (
+                                {(language === "en"
+                                    ? selectedMember.description_en || selectedMember.description
+                                    : selectedMember.description) && (
                                     <div className="team-modal__detail">
-                                        <span>About</span>
-                                        <p>{selectedMember.description}</p>
+                                        <span>{t("memberAbout")}</span>
+                                        <p>{language === "en"
+                                            ? selectedMember.description_en || selectedMember.description
+                                            : selectedMember.description}</p>
                                     </div>
                                 )}
                             </div>
@@ -518,7 +562,8 @@ function TeamCarousel({
 }
 
 export default function About() {
-    const [aboutUs, setAboutUs] = useState<AboutUs | null>(
+    const { t, language } = useLanguage();
+    const [aboutUs, setAboutUs] = useState<LocalizedAboutUs | null>(
         null
     );
 
@@ -533,35 +578,46 @@ export default function About() {
     const [profileImageLoaded, setProfileImageLoaded] =
     useState(false);
 
+    // SEO mengikuti bahasa aktif tanpa memuat ulang data CMS.
     useEffect(() => {
+        const seoContent =
+            language === "en"
+                ? {
+                    title: "About AR4N Group | Architecture, Interior Design & Construction Cirebon",
+                    description:
+                        "Get to know AR4N Group, providing architecture, interior design, design-build, construction, and PBG and SLF assistance services in Cirebon.",
+                    imageAlt:
+                        "AR4N Group profile - Architecture, Interior Design and Design-Build Cirebon",
+                    home: "Home",
+                    about: "About Us",
+                }
+                : {
+                    title: "Tentang AR4N Group | Jasa Arsitektur, Interior & Konstruksi Cirebon",
+                    description:
+                        "Kenali AR4N Group, perusahaan jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan PBG dan SLF di Cirebon.",
+                    imageAlt:
+                        "Profil AR4N Group - Jasa Arsitektur, Interior dan Design Build Cirebon",
+                    home: "Beranda",
+                    about: "Tentang Kami",
+                };
+
         updatePageSeo({
-            title: "Tentang AR4N Group | Jasa Arsitektur, Interior & Konstruksi Cirebon",
-
-            description:
-                "Kenali AR4N Group, perusahaan jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan PBG dan SLF di Cirebon.",
-
+            title: seoContent.title,
+            description: seoContent.description,
             path: "/about",
-
             image: "/assets/thumbnail1.png",
-
-            imageAlt:
-                "Profil AR4N Group - Jasa Arsitektur, Interior dan Design Build Cirebon",
-
+            imageAlt: seoContent.imageAlt,
             robots: "index,follow",
-
             breadcrumbs: [
-                {
-                    name: "Home",
-                    path: "/",
-                },
-                {
-                    name: "About Us",
-                    path: "/about",
-                },
+                { name: seoContent.home, path: "/" },
+                { name: seoContent.about, path: "/about" },
             ],
-        pageType: "AboutPage",
+            pageType: "AboutPage",
         });
+    }, [language]);
 
+    // Data profil dan testimoni hanya dimuat sekali; ganti bahasa tidak mengulang request API.
+    useEffect(() => {
         let active = true;
 
         async function loadAboutPage() {
@@ -570,39 +626,22 @@ export default function About() {
                 setError(null);
 
                 const [aboutData, testimonialData] =
-                    await Promise.all([
-                        getAboutUs(),
-                        getTestimonials(),
-                    ]);
+                    await Promise.all([getAboutUs(), getTestimonials()]);
 
-                if (!active) {
-                    return;
-                }
+                if (!active) return;
 
                 setAboutUs(normalizeAboutUs(aboutData));
-
                 setTestimonials(
                     [...testimonialData]
                         .filter((item) => item.is_active)
-                        .sort(
-                            (a, b) =>
-                                a.sort_order - b.sort_order
-                        )
+                        .sort((a, b) => a.sort_order - b.sort_order)
                 );
             } catch (reason) {
-                if (!active) {
-                    return;
-                }
-
-                setError(
-                    reason instanceof Error
-                        ? reason.message
-                        : "Gagal mengambil data halaman About Us."
-                );
+                if (!active) return;
+                console.error("Failed to load About page data:", reason);
+                setError("loadFailed");
             } finally {
-                if (active) {
-                    setLoading(false);
-                }
+                if (active) setLoading(false);
             }
         }
 
@@ -662,7 +701,7 @@ export default function About() {
                 <InnerHero image={null} />
 
                 <section className="about-page page-width">
-                    <p>Memuat informasi AR4N Group...</p>
+                    <p>{t("loadingAbout")}</p>
                 </section>
             </MainLayout>
         );
@@ -674,8 +713,8 @@ export default function About() {
                 <InnerHero image={null} />
 
                 <section className="about-page page-width">
-                    <h2>Konten belum dapat dimuat</h2>
-                    <p>{error}</p>
+                    <h2>{t("contentLoadError")}</h2>
+                    <p>{t("aboutLoadError")}</p>
 
                     <button
                         className="outline-button"
@@ -683,7 +722,7 @@ export default function About() {
                             window.location.reload()
                         }
                     >
-                        Coba lagi
+                        {t("tryAgain")}
                     </button>
                 </section>
             </MainLayout>
@@ -708,15 +747,18 @@ export default function About() {
                     />
 
                     <div>
-                        <SectionTitle title="Profile" />
+                        <SectionTitle title={t("profile")} />
 
                         <h3>
-                            {aboutUs?.profile_title || "AR4N GROUP"}
+                            {language === "en"
+                                ? aboutUs?.profile_title_en || aboutUs?.profile_title || "AR4N GROUP"
+                                : aboutUs?.profile_title || "AR4N GROUP"}
                         </h3>
 
                         <p>
-                            {aboutUs?.description ||
-                                "Informasi profil AR4N Group akan segera diperbarui."}
+                            {language === "en"
+                                ? aboutUs?.description_en || aboutUs?.description || t("aboutFallback")
+                                : aboutUs?.description || t("aboutFallback")}
                         </p>
                     </div>
                 </div>
@@ -732,10 +774,13 @@ export default function About() {
                 />
             </div>
 
-            {aboutUs?.philosophy?.trim() && (
+            {(language === "en"
+                ? aboutUs?.philosophy_en || aboutUs?.philosophy
+                : aboutUs?.philosophy)?.trim() && (
                 <PhilosophyAccordion
-                    content={aboutUs.philosophy}
-
+                    content={language === "en"
+                        ? aboutUs?.philosophy_en || aboutUs?.philosophy || ""
+                        : aboutUs?.philosophy || ""}
                 />
             )}
         </MainLayout>

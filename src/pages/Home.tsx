@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "../contexts/LanguageContext";
 import { updatePageSeo } from "../utils/seo";
 import { useNavigate } from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
@@ -24,21 +25,48 @@ const images = {
         "https://images.pexels.com/photos/37429756/pexels-photo-37429756.png?auto=compress&cs=tinysrgb&h=650&w=940",
 };
 
+type LocalizedDashboard = Dashboard & {
+    title_about_en?: string | null;
+    description_about_en?: string | null;
+    title_home_en?: string | null;
+    subtitle_home_en?: string | null;
+    description_home_en?: string | null;
+    descbutton_home_en?: string | null;
+};
+
 type HomeProject = Project & {
     thumbnail_path?: string | null;
     thumbnail_url?: string | null;
+    title_en?: string | null;
+    description_en?: string | null;
+    category_name_en?: string | null;
 };
 
 function normalizeDashboard(
     data: ApiDashboard | null
-): Dashboard | null {
+): LocalizedDashboard | null {
     if (!data) {
         return null;
     }
 
+    const localized = data as ApiDashboard & {
+        title_about_en?: string | null;
+        description_about_en?: string | null;
+        title_home_en?: string | null;
+        subtitle_home_en?: string | null;
+        description_home_en?: string | null;
+        descbutton_home_en?: string | null;
+    };
+
     return {
         id: data.id,
         hero_image_url: getImageUrl(data.hero_image),
+        title_about_en: localized.title_about_en ?? null,
+        description_about_en: localized.description_about_en ?? null,
+        title_home_en: localized.title_home_en ?? null,
+        subtitle_home_en: localized.subtitle_home_en ?? null,
+        description_home_en: localized.description_home_en ?? null,
+        descbutton_home_en: localized.descbutton_home_en ?? null,
         link_contact: data.link_contact,
         title_about: data.title_about,
         description_about: data.description_about,
@@ -58,8 +86,19 @@ function normalizeDashboard(
 function normalizeProjects(
     data: ApiProjectsResponse
 ): HomeProject[] {
-    return (data.projects ?? []).map((project) => ({
+    return (data.projects ?? []).map((project) => {
+        const localized = project as Project & {
+            title_en?: string | null;
+            description_en?: string | null;
+            category?: (NonNullable<Project["category"]> & {
+                name_en?: string | null;
+            }) | null;
+        };
+        return {
         ...project,
+        title_en: localized.title_en ?? null,
+        description_en: localized.description_en ?? null,
+        category_name_en: localized.category?.name_en ?? null,
 
         thumbnail_path: project.thumbnail_path ?? null,
 
@@ -80,26 +119,36 @@ function normalizeProjects(
             .sort(
                 (a, b) => a.sort_order - b.sort_order
             ),
-    }));
+        };
+    });
 }
 
 export default function Home() {
     const navigate = useNavigate();
-    
+    const { t, language } = useLanguage();
+
     useEffect(() => {
+        const seoContent = language === "en"
+            ? {
+                title: "Architecture, Interior Design & Design-Build Services in Cirebon | AR4N Group",
+                description: "AR4N Group provides architecture, interior design, design-build, construction, and building permit consulting services in Cirebon.",
+            }
+            : {
+                title: "AR4N Group | Jasa Arsitek, Interior & Design Build Cirebon",
+                description: "AR4N Group melayani jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan pengurusan PBG dan SLF di Cirebon.",
+            };
+
         updatePageSeo({
-            title: "AR4N Group | Jasa Arsitek, Interior & Design Build Cirebon",
-            description:
-                "AR4N Group melayani jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan pengurusan PBG dan SLF di Cirebon.",
+            ...seoContent,
             path: window.location.pathname,
             image: "/assets/thumbnail1.png",
             breadcrumbs: [],
         });
-    }, []);
+    }, [language]);
         
 
     const [dashboard, setDashboard] =
-        useState<Dashboard | null>(null);
+        useState<LocalizedDashboard | null>(null);
 
     const [projects, setProjects] =
         useState<HomeProject[]>([]);
@@ -110,7 +159,7 @@ export default function Home() {
         useState<string | null>(null);
 
     const [selectedProject, setSelectedProject] =
-        useState<Project | null>(null);
+        useState<HomeProject | null>(null);
 
     const [showAllGallery, setShowAllGallery] =
         useState(false);
@@ -195,11 +244,8 @@ export default function Home() {
                     return;
                 }
 
-                setError(
-                    reason instanceof Error
-                        ? reason.message
-                        : "Gagal mengambil data halaman Home."
-                );
+                console.error("Failed to load homepage data:", reason);
+                setError("loadFailed");
             } finally {
                 if (active) {
                     setLoading(false);
@@ -225,7 +271,9 @@ export default function Home() {
             {
                 id: project.id,
                 image_url: project.thumbnail_url,
-                projectTitle: project.title,
+                projectTitle: language === "en"
+                    ? project.title_en || project.title
+                    : project.title,
                 project,
             },
         ];
@@ -253,7 +301,7 @@ export default function Home() {
 
                     <div className="hero-content page-width">
                         <p className="eyebrow">
-                            Jasa arsitektur, desain interior &amp; design build Cirebon
+                            {t("homeHeroEyebrow")}
                         </p>
 
                         <h1>
@@ -262,12 +310,12 @@ export default function Home() {
                             <span>GROUP</span>
                         </h1>
 
-                        <p>Memuat konten...</p>
+                        <p>{t("loadingContent")}</p>
                     </div>
 
                     <div className="scroll-cue">
                         <span />
-                        Scroll to explore
+                        {t("scrollToExplore")}
                     </div>
                 </section>
             </MainLayout>
@@ -278,15 +326,15 @@ export default function Home() {
         return (
             <MainLayout page="home">
                 <section className="intro section-pad home-motion-reveal">
-                    <h2>Konten belum dapat dimuat</h2>
+                    <h2>{t("contentLoadError")}</h2>
 
-                    <p>{error}</p>
+                    <p>{t("homeLoadError")}</p>
 
                     <button
                         className="outline-button"
                         onClick={() => window.location.reload()}
                     >
-                        Coba lagi
+                        {t("tryAgain")}
                     </button>
                 </section>
             </MainLayout>
@@ -313,7 +361,7 @@ export default function Home() {
 
                 <div className="hero-content page-width">
                     <p className="eyebrow">
-                        Jasa arsitektur, desain interior &amp; design build Cirebon
+                        {t("homeHeroEyebrow")}
                     </p>
 
                     <h1>
@@ -336,14 +384,14 @@ export default function Home() {
                             }
                         }}
                     >
-                        Contact
+                        {t("contact")}
                         <ArrowUpRight size={14} />
                     </button>
                 </div>
 
                 <div className="scroll-cue">
                     <span />
-                    Scroll to explore
+                    {t("scrollToExplore")}
                 </div>
             </section>
 
@@ -353,22 +401,24 @@ export default function Home() {
             >
                 <div className="page-width narrow-copy">
                     <p className="section-kicker">
-                        01 / About us
+                        {t("aboutKicker")}
                     </p>
 
                     <h2 className="home-about-title">
-                        {dashboard?.title_about ||
-                            "Design & Building Terpercaya di Cirebon"}
+                        {language === "en"
+                            ? dashboard?.title_about_en || dashboard?.title_about || t("aboutFallbackTitle")
+                            : dashboard?.title_about || t("aboutFallbackTitle")}
                     </h2>
 
                     <p className="body-copy">
-                        {dashboard?.description_about ||
-                            "AR4N Group adalah perusahaan jasa design & building di Cirebon yang berpengalaman, terpercaya, dan profesional sejak tahun 2018."}
+                        {language === "en"
+                            ? dashboard?.description_about_en || dashboard?.description_about || t("aboutFallbackDescription")
+                            : dashboard?.description_about || t("aboutFallbackDescription")}
                     </p>
                 </div>
 
                 <div className="section-trusted">
-                    <h2>Trusted by Many Clients</h2>
+                    <h2>{t("trustedByManyClients")}</h2>
                 </div>
 
                 <div className="page-width stats-row">
@@ -378,7 +428,7 @@ export default function Home() {
                             <span>+</span>
                         </strong>
 
-                        <small>Projects completed</small>
+                        <small>{t("projectsCompleted")}</small>
                     </div>
 
                     <div className="stat">
@@ -387,7 +437,7 @@ export default function Home() {
                             <span>+</span>
                         </strong>
 
-                        <small>Years experience</small>
+                        <small>{t("yearsExperience")}</small>
                     </div>
 
                     <div className="stat">
@@ -396,7 +446,7 @@ export default function Home() {
                             <span>%</span>
                         </strong>
 
-                        <small>Client satisfaction</small>
+                        <small>{t("clientSatisfaction")}</small>
                     </div>
                 </div>
             </section>
@@ -406,17 +456,17 @@ export default function Home() {
                     <div className="section-heading">
                         <div>
                             <p className="section-kicker">
-                                02 / Selected work
+                                {t("selectedWorkKicker")}
                             </p>
 
-                            <h2>Our projects</h2>
+                            <h2>{t("ourProjects")}</h2>
                         </div>
 
                         <button
                             className="text-link"
                             onClick={() => navigate("/works")}
                         >
-                            View all work
+                            {t("viewAllWork")}
                             <ArrowUpRight size={15} />
                         </button>
                     </div>
@@ -446,7 +496,7 @@ export default function Home() {
                                             project.thumbnail_url ||
                                             images.officeThree
                                         }
-                                        alt={project.title}
+                                        alt={language === "en" ? project.title_en || project.title : project.title}
                                     />
 
                                     <span>
@@ -459,11 +509,12 @@ export default function Home() {
 
                                 <div className="project-meta">
                                     <div>
-                                        <h3>{project.title}</h3>
+                                        <h3>{language === "en" ? project.title_en || project.title : project.title}</h3>
 
                                         <p>
-                                            {project.category?.name ||
-                                                "Uncategorized"}
+                                            {(language === "en"
+                                                ? project.category_name_en || project.category?.name
+                                                : project.category?.name) || t("uncategorized")}
                                         </p>
                                     </div>
 
@@ -472,7 +523,7 @@ export default function Home() {
                                             event.stopPropagation();
                                             setSelectedProject(project);
                                         }}
-                                        aria-label={`View ${project.title}`}
+                                        aria-label={`${t("viewProject")} ${language === "en" ? project.title_en || project.title : project.title}`}
                                     >
                                         <Plus size={17} />
                                     </button>
@@ -481,10 +532,7 @@ export default function Home() {
                         ))}
 
                         {homeProjects.length === 0 && (
-                            <p>
-                                Belum ada proyek pilihan untuk
-                                ditampilkan.
-                            </p>
+                            <p>{t("noFeaturedProjects")}</p>
                         )}
                     </div>
                 </div>
@@ -498,25 +546,28 @@ export default function Home() {
                                 dashboard?.image_home_url ||
                                 images.officeTwo
                             }
-                            alt="Modern office with warm wood details"
+                            alt={t("officeImageAlt")}
                         />
                     </div>
 
                     <div className="feature-copy">
                         <p className="section-kicker">
                             03 /{" "}
-                            {dashboard?.title_home ||
-                                "The Studio"}
+                            {language === "en"
+                                ? dashboard?.title_home_en || dashboard?.title_home || t("studio")
+                                : dashboard?.title_home || t("studio")}
                         </p>
 
                         <h2>
-                            {dashboard?.subtitle_home ||
-                                "Thoughtful spaces, beautifully built."}
+                            {language === "en"
+                                ? dashboard?.subtitle_home_en || dashboard?.subtitle_home || t("studioHeadline")
+                                : dashboard?.subtitle_home || t("studioHeadline")}
                         </h2>
 
                         <p className="body-copy">
-                            {dashboard?.description_home ||
-                                "Kami percaya bahwa ruang yang baik lahir dari keseimbangan antara fungsi, karakter, dan detail."}
+                            {language === "en"
+                                ? dashboard?.description_home_en || dashboard?.description_home || t("studioDescription")
+                                : dashboard?.description_home || t("studioDescription")}
                         </p>
 
                         <button
@@ -536,8 +587,9 @@ export default function Home() {
                                 }
                             }}
                         >
-                            {dashboard?.descbutton_home ||
-                                "Discover our approach"}
+                            {language === "en"
+                                ? dashboard?.descbutton_home_en || dashboard?.descbutton_home || t("discoverOurApproach")
+                                : dashboard?.descbutton_home || t("discoverOurApproach")}
 
                             <ArrowUpRight size={14} />
                         </button>
@@ -550,13 +602,13 @@ export default function Home() {
                     <div className="section-heading">
                         <div>
                             <p className="section-kicker">
-                                04 / Project documentation
+                                {t("projectDocumentationKicker")}
                             </p>
-                            <h2>Project Gallery</h2>
+                            <h2>{t("projectGallery")}</h2>
                         </div>
 
                         <p className="gallery-note">
-                            {galleryImages.length} PHOTOS
+                            {galleryImages.length} {t("photos")}
                         </p>
                     </div>
 
@@ -570,7 +622,7 @@ export default function Home() {
                                     onClick={() =>
                                         setSelectedProject(image.project)
                                     }
-                                    aria-label={`View ${image.projectTitle}`}
+                                    aria-label={`${t("viewProject")} ${image.projectTitle}`}
                                 >
                                     <img
                                         src={image.image_url}
@@ -583,7 +635,7 @@ export default function Home() {
                         </div>
                     ) : (
                         <p className="body-copy">
-                            Belum ada project untuk ditampilkan.
+                            {t("noProjectsToDisplay")}
                         </p>
                     )}
 
@@ -597,8 +649,8 @@ export default function Home() {
                                 }
                             >
                                 {showAllGallery
-                                    ? "Show Less"
-                                    : "View More Projects"}
+                                    ? t("showLess")
+                                    : t("viewMoreProjects")}
 
                                 <ArrowUpRight size={14} />
                             </button>
@@ -609,7 +661,15 @@ export default function Home() {
             
                 {selectedProject && (
                     <ProjectModal
-                        project={selectedProject}
+                        project={{
+                            ...selectedProject,
+                            title: language === "en"
+                                ? selectedProject.title_en || selectedProject.title
+                                : selectedProject.title,
+                            description: language === "en"
+                                ? selectedProject.description_en || selectedProject.description
+                                : selectedProject.description,
+                        }}
                         onClose={() =>
                             setSelectedProject(null)
                         }

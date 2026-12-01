@@ -2282,15 +2282,15 @@ export default function Products() {
                                                 projects.length
                                             );
                                         const distance = Math.abs(position);
-                                        if (distance > 4) {
+                                        if (distance > 2) {
                                             return null;
                                         }
                                         const scale =
                                             distance === 0
                                                 ? 1
-                                                : distance === 3
-                                                    ? 0.76
-                                                    : 0.64;
+                                                : distance === 1
+                                                    ? 0.9
+                                                    : 0.76;
                                         const style: CSSProperties = {
                                             transform:
                                                 `translate(-50%, -50%) ` +
@@ -2300,7 +2300,7 @@ export default function Products() {
                                                 `rotateY(${-position * 10}deg)`,
                                             zIndex: 10 - distance,
                                             animationDelay:
-                                                `${distance * 80}ms`,
+                                                `${distance * 100}ms`,
                                         };
                                         const thumbnail =
                                             getCmsMediaUrl(

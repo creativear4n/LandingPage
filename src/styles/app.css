@@ -9304,9 +9304,3 @@ html.home-motion-ready
         }
     }
 }
-
-@media (max-width: 900px) {
-    .products-project-card[data-distance="3"] {
-        display: none;
-    }
-}

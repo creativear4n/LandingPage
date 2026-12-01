@@ -2282,15 +2282,15 @@ export default function Products() {
                                                 projects.length
                                             );
                                         const distance = Math.abs(position);
-                                        if (distance > 2) {
+                                        if (distance > 4) {
                                             return null;
                                         }
                                         const scale =
                                             distance === 0
                                                 ? 1
-                                                : distance === 1
-                                                    ? 0.9
-                                                    : 0.76;
+                                                : distance === 3
+                                                    ? 0.76
+                                                    : 0.64;
                                         const style: CSSProperties = {
                                             transform:
                                                 `translate(-50%, -50%) ` +
@@ -2300,7 +2300,7 @@ export default function Products() {
                                                 `rotateY(${-position * 10}deg)`,
                                             zIndex: 10 - distance,
                                             animationDelay:
-                                                `${distance * 100}ms`,
+                                                `${distance * 80}ms`,
                                         };
                                         const thumbnail =
                                             getCmsMediaUrl(
@@ -2311,9 +2311,11 @@ export default function Products() {
                                             <div
                                                 key={project.id}
                                                 className={`products-project-card ${
+                                                    
                                                     distance === 0 ? "is-active" : "is-side"
                                                 } ${productSlug === "pbg-slf" ? "is-pbg-logo" : ""}`}
                                                 style={style}
+                                                data-distance={distance}
                                                 aria-label={(language === "en" ? project.title_en?.trim() : null) || project.title?.trim() || t("companyNameUnavailable")}
                                             >
                                                 {productSlug === "pbg-slf" ? (

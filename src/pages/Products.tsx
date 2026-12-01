@@ -1987,6 +1987,7 @@ export default function Products() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const pointerStartX = useRef<number | null>(null);
+    const carouselStageRef = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         const seo = language === "en"
             ? productContentEn.seo[productSlug]
@@ -2039,20 +2040,48 @@ export default function Products() {
     
     useEffect(() => {
         function updateCarouselStep() {
-            if (window.innerWidth <= 640) {
-                setCarouselStep(88);
-            } else if (window.innerWidth <= 900) {
-                setCarouselStep(120);
-            } else {
-                setCarouselStep(155);
-            }
+            const stageWidth =
+                carouselStageRef.current?.clientWidth ??
+                window.innerWidth * 0.9;
+
+            const isMobile = window.innerWidth <= 640;
+            const isTablet = window.innerWidth <= 900;
+
+            const cardWidth = isMobile
+                ? 145
+                : Math.min(185, window.innerWidth * 0.18);
+
+            const preferredStep = isMobile
+                ? 34
+                : isTablet
+                    ? 68
+                    : 120;
+
+            const maxStep =
+                projects.length > 1
+                    ? (
+                        stageWidth -
+                        cardWidth * 0.72 -
+                        24
+                    ) / (projects.length - 1)
+                    : preferredStep;
+
+            setCarouselStep(
+                Math.min(
+                    preferredStep,
+                    Math.max(18, maxStep)
+                )
+            );
         }
+
         updateCarouselStep();
+
         window.addEventListener("resize", updateCarouselStep);
+
         return () => {
             window.removeEventListener("resize", updateCarouselStep);
         };
-    }, []);
+    }, [projects.length]);
     useEffect(() => {
         if (!config) {
             setLoading(false);
@@ -2270,53 +2299,69 @@ export default function Products() {
                                     onPointerDown={handlePointerDown}
                                     onPointerUp={handlePointerUp}
                                     onPointerCancel={handlePointerCancel}
+                                    ref={carouselStageRef}
                                     onDragStart={(event) =>
                                         event.preventDefault()
                                     }
                                 >
                                     {projects.map((project, index) => {
-                                        const position =
-                                            getCarouselPosition(
-                                                index,
-                                                activeIndex,
-                                                projects.length
-                                            );
+                                        const position = getCarouselPosition(
+                                            index,
+                                            activeIndex,
+                                            projects.length
+                                        );
+
                                         const distance = Math.abs(position);
-                                        if (distance > 2) {
-                                            return null;
-                                        }
+
+                                        if (distance > 2) return null;
+
                                         const scale =
                                             distance === 0
                                                 ? 1
                                                 : distance === 1
                                                     ? 0.9
-                                                    : 0.76;
+                                                    : distance === 2
+                                                        ? 0.82
+                                                        : distance === 3
+                                                            ? 0.76
+                                                            : 0.72;
+
                                         const style: CSSProperties = {
                                             transform:
                                                 `translate(-50%, -50%) ` +
                                                 `translateX(${position * carouselStep}px) ` +
-                                                `translateY(${distance * 12}px) ` +
+                                                `translateY(${Math.min(distance, 3) * 12}px) ` +
                                                 `scale(${scale}) ` +
                                                 `rotateY(${-position * 10}deg)`,
-                                            zIndex: 10 - distance,
-                                            animationDelay:
-                                                `${distance * 100}ms`,
+
+                                            zIndex: 100 - distance,
+
+                                            opacity:
+                                                distance === 0
+                                                    ? 1
+                                                    : distance === 1
+                                                        ? 0.9
+                                                        : 0.75,
+
+                                            animationDelay: `${Math.min(distance * 80, 500)}ms`,
                                         };
-                                        const thumbnail =
-                                            getCmsMediaUrl(
-                                                project.thumbnail_url ||
-                                                project.thumbnail_path
-                                            );
+
+                                        const thumbnail = getCmsMediaUrl(
+                                            project.thumbnail_url || project.thumbnail_path
+                                        );
+
                                         return (
                                             <div
                                                 key={project.id}
                                                 className={`products-project-card ${
-                                                    
                                                     distance === 0 ? "is-active" : "is-side"
                                                 } ${productSlug === "pbg-slf" ? "is-pbg-logo" : ""}`}
                                                 style={style}
-                                                data-distance={distance}
-                                                aria-label={(language === "en" ? project.title_en?.trim() : null) || project.title?.trim() || t("companyNameUnavailable")}
+                                                aria-label={
+                                                    (language === "en" ? project.title_en?.trim() : null) ||
+                                                    project.title?.trim() ||
+                                                    t("companyNameUnavailable")
+                                                }
                                             >
                                                 {productSlug === "pbg-slf" ? (
                                                     <>
@@ -2324,7 +2369,7 @@ export default function Products() {
                                                             {thumbnail ? (
                                                                 <img
                                                                     src={thumbnail}
-                                                                    alt={`Logo ${(language === "en" ? project.title_en : null) || project.title}`}
+                                                                    alt={`Logo ${project.title}`}
                                                                     className="products-project-logo-image"
                                                                     draggable={false}
                                                                 />
@@ -2332,14 +2377,20 @@ export default function Products() {
                                                                 <span className="products-project-placeholder" />
                                                             )}
                                                         </div>
+
                                                         <span className="products-project-logo-name">
-                                                            {(language === "en" ? project.title_en?.trim() : null) || project.title?.trim() || t("companyNameUnavailable")}
+                                                            {(language === "en" ? project.title_en?.trim() : null) ||
+                                                                project.title?.trim() ||
+                                                                t("companyNameUnavailable")}
                                                         </span>
                                                     </>
                                                 ) : thumbnail ? (
                                                     <img
                                                         src={thumbnail}
-                                                        alt={(language === "en" ? project.title_en : null) || project.title}
+                                                        alt={
+                                                            (language === "en" ? project.title_en : null) ||
+                                                            project.title
+                                                        }
                                                         draggable={false}
                                                     />
                                                 ) : (

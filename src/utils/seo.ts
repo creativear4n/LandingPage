@@ -1,3 +1,4 @@
+
 type SeoRobots = "index,follow" | "noindex,follow";
 
 type BreadcrumbItem = {
@@ -39,8 +40,70 @@ type SeoData = {
 const SITE_URL = "https://ar4n.com";
 
 const DEFAULT_IMAGE = "/assets/thumbnail1.png";
+
 const DEFAULT_IMAGE_ALT =
     "AR4N Group - Architecture, Interior & Design Build";
+
+/* =====================================================
+   URL HELPERS
+===================================================== */
+
+function getAbsoluteUrl(path: string): string {
+    const url = new URL(path, SITE_URL);
+
+    // Seluruh canonical menggunakan domain utama.
+    url.protocol = "https:";
+    url.hostname = "ar4n.com";
+    url.port = "";
+
+    // Canonical tidak menggunakan query atau hash.
+    url.search = "";
+    url.hash = "";
+
+    if (url.pathname !== "/") {
+        url.pathname = url.pathname.replace(/\/+$/, "");
+    }
+
+    return url.toString();
+}
+
+function getAbsoluteImageUrl(path: string): string {
+    const url = new URL(path, SITE_URL);
+
+    // Upgrade HTTP hanya untuk domain utama.
+    if (
+        url.protocol === "http:" &&
+        url.hostname === "ar4n.com"
+    ) {
+        url.protocol = "https:";
+    }
+
+    return url.toString();
+}
+
+function getImageMimeType(imageUrl: string): string | null {
+    const pathname = new URL(imageUrl).pathname.toLowerCase();
+
+    const extensions: Record<string, string> = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+        ".avif": "image/avif",
+        ".svg": "image/svg+xml",
+    };
+
+    const extension = Object.keys(extensions).find(
+        (ext) => pathname.endsWith(ext)
+    );
+
+    return extension ? extensions[extension] : null;
+}
+
+/* =====================================================
+   META HELPERS
+===================================================== */
 
 function setMeta(
     attribute: "name" | "property",
@@ -69,70 +132,6 @@ function removeMeta(
         ?.remove();
 }
 
-function getAbsoluteUrl(path: string): string {
-    const url = new URL(path, SITE_URL);
-
-    url.protocol = "https:";
-    url.hostname = "ar4n.com";
-    url.port = "";
-
-    url.search = "";
-    url.hash = "";
-
-    if (url.pathname !== "/") {
-        url.pathname = url.pathname.replace(/\/+$/, "");
-    }
-
-    return url.toString();
-}
-
-function getAbsoluteImageUrl(path: string): string {
-    const url = new URL(path, SITE_URL);
-
-    // Upgrade HTTP ke HTTPS hanya untuk domain utama.
-    if (
-        url.protocol === "http:" &&
-        url.hostname === "ar4n.com"
-    ) {
-        url.protocol = "https:";
-    }
-
-    return url.toString();
-}
-
-function getImageMimeType(imageUrl: string): string | null {
-    const pathname = new URL(imageUrl).pathname.toLowerCase();
-
-    if (pathname.endsWith(".png")) {
-        return "image/png";
-    }
-
-    if (
-        pathname.endsWith(".jpg") ||
-        pathname.endsWith(".jpeg")
-    ) {
-        return "image/jpeg";
-    }
-
-    if (pathname.endsWith(".webp")) {
-        return "image/webp";
-    }
-
-    if (pathname.endsWith(".gif")) {
-        return "image/gif";
-    }
-
-    if (pathname.endsWith(".avif")) {
-        return "image/avif";
-    }
-
-    if (pathname.endsWith(".svg")) {
-        return "image/svg+xml";
-    }
-
-    return null;
-}
-
 function setCanonical(url: string): void {
     let canonical = document.head.querySelector<HTMLLinkElement>(
         'link[rel="canonical"]'
@@ -147,18 +146,42 @@ function setCanonical(url: string): void {
     canonical.href = url;
 }
 
-function updateBreadcrumbSchema(
-    breadcrumbs: BreadcrumbItem[]
-): void {
-    const schemaId = "breadcrumb-schema";
+/* =====================================================
+   JSON-LD HELPERS
+===================================================== */
 
+function updateJsonLd(
+    schemaId: string,
+    schema: Record<string, unknown> | null
+): void {
     let script = document.getElementById(
         schemaId
     ) as HTMLScriptElement | null;
 
-    // Hapus schema jika breadcrumb tidak mencukupi.
-    if (breadcrumbs.length < 2) {
+    if (!schema) {
         script?.remove();
+        return;
+    }
+
+    if (!script) {
+        script = document.createElement("script");
+        script.id = schemaId;
+        script.type = "application/ld+json";
+        document.head.appendChild(script);
+    }
+
+    script.textContent = JSON.stringify(schema);
+}
+
+/* =====================================================
+   BREADCRUMB SCHEMA
+===================================================== */
+
+function updateBreadcrumbSchema(
+    breadcrumbs: BreadcrumbItem[]
+): void {
+    if (breadcrumbs.length < 2) {
+        updateJsonLd("breadcrumb-schema", null);
         return;
     }
 
@@ -176,29 +199,19 @@ function updateBreadcrumbSchema(
         ),
     };
 
-    if (!script) {
-        script = document.createElement("script");
-        script.id = schemaId;
-        script.type = "application/ld+json";
-
-        document.head.appendChild(script);
-    }
-
-    script.textContent = JSON.stringify(schema);
+    updateJsonLd("breadcrumb-schema", schema);
 }
+
+/* =====================================================
+   SERVICE SCHEMA
+===================================================== */
 
 function updateServiceSchema(
     service: SeoService | undefined,
     pageUrl: string
 ): void {
-    const schemaId = "service-schema";
-
-    let script = document.getElementById(
-        schemaId
-    ) as HTMLScriptElement | null;
-
     if (!service) {
-        script?.remove();
+        updateJsonLd("service-schema", null);
         return;
     }
 
@@ -223,16 +236,12 @@ function updateServiceSchema(
         url: pageUrl,
     };
 
-    if (!script) {
-        script = document.createElement("script");
-        script.id = schemaId;
-        script.type = "application/ld+json";
-
-        document.head.appendChild(script);
-    }
-
-    script.textContent = JSON.stringify(schema);
+    updateJsonLd("service-schema", schema);
 }
+
+/* =====================================================
+   ABOUT PAGE SCHEMA
+===================================================== */
 
 function updateAboutPageSchema(
     pageType: "AboutPage" | undefined,
@@ -240,14 +249,8 @@ function updateAboutPageSchema(
     title: string,
     description: string
 ): void {
-    const schemaId = "about-page-schema";
-
-    let script = document.getElementById(
-        schemaId
-    ) as HTMLScriptElement | null;
-
     if (pageType !== "AboutPage") {
-        script?.remove();
+        updateJsonLd("about-page-schema", null);
         return;
     }
 
@@ -258,7 +261,7 @@ function updateAboutPageSchema(
         "@id": `${pageUrl}#aboutpage`,
 
         name: title,
-        description: description,
+        description,
         url: pageUrl,
 
         about: {
@@ -266,16 +269,12 @@ function updateAboutPageSchema(
         },
     };
 
-    if (!script) {
-        script = document.createElement("script");
-        script.id = schemaId;
-        script.type = "application/ld+json";
-
-        document.head.appendChild(script);
-    }
-
-    script.textContent = JSON.stringify(schema);
+    updateJsonLd("about-page-schema", schema);
 }
+
+/* =====================================================
+   PROJECT COLLECTION SCHEMA
+===================================================== */
 
 export function updateProjectCollectionSchema(
     collection: SeoProjectCollection | undefined,
@@ -283,15 +282,8 @@ export function updateProjectCollectionSchema(
 ): void {
     const pageUrl = getAbsoluteUrl(pagePath);
 
-    const schemaId = "project-collection-schema";
-
-    let script = document.getElementById(
-        schemaId
-    ) as HTMLScriptElement | null;
-
-    // Hapus schema ketika tidak ada data proyek.
     if (!collection || collection.items.length === 0) {
-        script?.remove();
+        updateJsonLd("project-collection-schema", null);
         return;
     }
 
@@ -327,9 +319,9 @@ export function updateProjectCollectionSchema(
 
                         ...(item.image
                             ? {
-                                primaryImageOfPage:
-                                    getAbsoluteImageUrl(item.image),
-                            }
+                                  primaryImageOfPage:
+                                      getAbsoluteImageUrl(item.image),
+                              }
                             : {}),
                     },
                 })
@@ -337,22 +329,21 @@ export function updateProjectCollectionSchema(
         },
     };
 
-    if (!script) {
-        script = document.createElement("script");
-        script.id = schemaId;
-        script.type = "application/ld+json";
-
-        document.head.appendChild(script);
-    }
-
-    script.textContent = JSON.stringify(schema);
+    updateJsonLd("project-collection-schema", schema);
 }
+
+/* =====================================================
+   MAIN SEO FUNCTION
+===================================================== */
 
 export function updatePageSeo({
     title,
     description,
 
-    path = window.location.pathname,
+    path =
+        typeof window !== "undefined"
+            ? window.location.pathname
+            : "/",
 
     image = DEFAULT_IMAGE,
     imageAlt = DEFAULT_IMAGE_ALT,
@@ -364,33 +355,28 @@ export function updatePageSeo({
     service,
     pageType,
 }: SeoData): void {
-
     const pageUrl = getAbsoluteUrl(path);
 
     const imageUrl = getAbsoluteImageUrl(image);
 
+    // Page title
     document.title = title;
 
+    // Basic SEO
     setMeta("name", "description", description);
-
     setMeta("name", "robots", robots);
 
+    // Canonical
     setCanonical(pageUrl);
 
+    // Open Graph
     setMeta("property", "og:type", "website");
-
     setMeta("property", "og:site_name", "AR4N Group");
-
     setMeta("property", "og:title", title);
-
     setMeta("property", "og:description", description);
-
     setMeta("property", "og:url", pageUrl);
-
     setMeta("property", "og:image", imageUrl);
-
     setMeta("property", "og:image:secure_url", imageUrl);
-
     setMeta("property", "og:image:alt", imageAlt);
 
     const imageType = getImageMimeType(imageUrl);
@@ -401,10 +387,11 @@ export function updatePageSeo({
         removeMeta("property", "og:image:type");
     }
 
+    // Remove dimensions if not explicitly verified.
     removeMeta("property", "og:image:width");
-
     removeMeta("property", "og:image:height");
 
+    // Twitter Card
     setMeta(
         "name",
         "twitter:card",
@@ -412,13 +399,11 @@ export function updatePageSeo({
     );
 
     setMeta("name", "twitter:title", title);
-
     setMeta("name", "twitter:description", description);
-
     setMeta("name", "twitter:image", imageUrl);
-
     setMeta("name", "twitter:image:alt", imageAlt);
 
+    // Structured Data
     updateBreadcrumbSchema(breadcrumbs);
 
     updateServiceSchema(service, pageUrl);
@@ -429,8 +414,7 @@ export function updatePageSeo({
         title,
         description
     );
-    updateProjectCollectionSchema(
-        undefined,
-        pageUrl
-    );
+
+    // Project collection schema is intentionally
+    // managed separately through updateProjectCollectionSchema().
 }

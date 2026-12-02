@@ -13,16 +13,41 @@ const API_BASE_URL = (
     import.meta.env.VITE_API_BASE_URL || "/api/v1"
 ).replace(/\/+$/, "");
 
+const SSR_ORIGIN = (
+    import.meta.env.VITE_SSR_ORIGIN || "https://ar4n.com"
+).replace(/\/+$/, "");
+
+function getRuntimeOrigin(): string {
+    if (typeof window !== "undefined") {
+        return window.location.origin;
+    }
+
+    return SSR_ORIGIN;
+}
+
+function getRequestUrl(endpoint: string): string {
+    const normalizedEndpoint = endpoint.replace(/^\/+/, "");
+    const requestUrl = `${API_BASE_URL}/${normalizedEndpoint}`;
+
+    if (
+        typeof window !== "undefined" &&
+        !/^https?:\/\//i.test(API_BASE_URL)
+    ) {
+        return requestUrl;
+    }
+
+    return new URL(requestUrl, getRuntimeOrigin()).toString();
+}
+
 const API_ORIGIN = new URL(
     API_BASE_URL,
-    window.location.origin
+    getRuntimeOrigin()
 ).origin;
 
 const ASSET_BASE_URL = (
     import.meta.env.VITE_ASSET_BASE_URL ||
     `${API_ORIGIN}/cms-media`
 ).replace(/\/+$/, "");
-
 // ========================================
 // FRONTEND MEMORY CACHE
 // ========================================
@@ -47,21 +72,14 @@ export function clearApiCache(endpoint?: string): void {
         return;
     }
 
-    const normalizedEndpoint = endpoint.replace(/^\/+/, "");
-    const requestUrl = `${API_BASE_URL}/${normalizedEndpoint}`;
+    const requestUrl = getRequestUrl(endpoint);
 
     apiResponseCache.delete(requestUrl);
 }
 
-// ========================================
-// API FETCH WITH MEMORY CACHE
-// ========================================
-
 function fetchApi<T>(endpoint: string): Promise<T> {
-    const normalizedEndpoint = endpoint.replace(/^\/+/, "");
-    const requestUrl = `${API_BASE_URL}/${normalizedEndpoint}`;
+    const requestUrl = getRequestUrl(endpoint);
 
-    // 1. Periksa cache terlebih dahulu.
     const cached = apiResponseCache.get(requestUrl);
 
     if (cached) {
@@ -69,18 +87,15 @@ function fetchApi<T>(endpoint: string): Promise<T> {
             return Promise.resolve(cached.data as T);
         }
 
-        // Hapus cache yang sudah kedaluwarsa.
         apiResponseCache.delete(requestUrl);
     }
 
-    // 2. Gunakan request yang sedang berjalan jika ada.
     const pendingRequest = pendingApiRequests.get(requestUrl);
 
     if (pendingRequest) {
         return pendingRequest as Promise<T>;
     }
 
-    // 3. Jalankan request baru.
     const request = (async (): Promise<T> => {
         const response = await fetch(requestUrl, {
             method: "GET",
@@ -104,7 +119,6 @@ function fetchApi<T>(endpoint: string): Promise<T> {
             );
         }
 
-        // 4. Simpan hanya respons yang berhasil.
         apiResponseCache.set(requestUrl, {
             data: result.data,
             expiresAt: Date.now() + API_CACHE_TTL_MS,
@@ -112,7 +126,6 @@ function fetchApi<T>(endpoint: string): Promise<T> {
 
         return result.data;
     })().finally(() => {
-        // Request selesai, hapus dari daftar request aktif.
         pendingApiRequests.delete(requestUrl);
     });
 
@@ -120,10 +133,6 @@ function fetchApi<T>(endpoint: string): Promise<T> {
 
     return request;
 }
-
-// ========================================
-// IMAGE URL
-// ========================================
 
 export function getImageUrl(
     path: string | null | undefined

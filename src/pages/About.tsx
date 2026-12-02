@@ -47,6 +47,11 @@ type LocalizedAboutUs = Omit<AboutUs, "team_members"> & {
     team_members: LocalizedTeamMember[];
 };
 
+type AboutInitialData = {
+    aboutUs: ApiAboutUs | null;
+    testimonials: ApiTestimonial[];
+};
+
 function normalizeAboutUs(
     data: ApiAboutUs | null
 ): LocalizedAboutUs | null {
@@ -561,24 +566,31 @@ function TeamCarousel({
     );
 }
 
-export default function About() {
+export default function About( {
+    initialData,
+}: {
+    initialData?: AboutInitialData;
+}) {
     const { t, language } = useLanguage();
     const [aboutUs, setAboutUs] = useState<LocalizedAboutUs | null>(
-        null
+        () => initialData ? normalizeAboutUs(initialData.aboutUs) : null
     );
 
-    const [testimonials, setTestimonials] = useState<
-        ApiTestimonial[]
-    >([]);
+    const [testimonials, setTestimonials] = useState<ApiTestimonial[]>(
+        () => initialData
+            ? initialData.testimonials
+                .filter((item) => item.is_active)
+                .sort((a, b) => a.sort_order - b.sort_order)
+            : []
+    );
 
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!initialData);
 
     const [error, setError] = useState<string | null>(null);
 
     const [profileImageLoaded, setProfileImageLoaded] =
     useState(false);
 
-    // SEO mengikuti bahasa aktif tanpa memuat ulang data CMS.
     useEffect(() => {
         const seoContent =
             language === "en"
@@ -616,8 +628,21 @@ export default function About() {
         });
     }, [language]);
 
-    // Data profil dan testimoni hanya dimuat sekali; ganti bahasa tidak mengulang request API.
     useEffect(() => {
+        if (initialData) {
+            setAboutUs(normalizeAboutUs(initialData.aboutUs));
+
+            setTestimonials(
+                [...initialData.testimonials]
+                    .filter((item) => item.is_active)
+                    .sort((a, b) => a.sort_order - b.sort_order)
+            );
+
+            setError(null);
+            setLoading(false);
+            return;
+        }
+
         let active = true;
 
         async function loadAboutPage() {
@@ -625,12 +650,15 @@ export default function About() {
                 setLoading(true);
                 setError(null);
 
-                const [aboutData, testimonialData] =
-                    await Promise.all([getAboutUs(), getTestimonials()]);
+                const [aboutData, testimonialData] = await Promise.all([
+                    getAboutUs(),
+                    getTestimonials(),
+                ]);
 
                 if (!active) return;
 
                 setAboutUs(normalizeAboutUs(aboutData));
+
                 setTestimonials(
                     [...testimonialData]
                         .filter((item) => item.is_active)
@@ -638,6 +666,7 @@ export default function About() {
                 );
             } catch (reason) {
                 if (!active) return;
+
                 console.error("Failed to load About page data:", reason);
                 setError("loadFailed");
             } finally {
@@ -650,7 +679,7 @@ export default function About() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [initialData]);
 
     useEffect(() => {
         if (loading) return;

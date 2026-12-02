@@ -34,3 +34,21 @@ dist/
 
 # Backup
 *.backup
+
+# React Router generated files
+.react-router/
+
+# Local Node modules backups
+node_modules.backup-*/
+
+# Backup directories
+*.backup-*/
+
+# React Router generated files
+.react-router/
+
+# Local Node modules backups
+node_modules.backup-*/
+
+# Backup directories
+*.backup-*/

@@ -1,4 +1,4 @@
-import react from "@vitejs/plugin-react";
+import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
         "http://127.0.0.1:8001";
 
     return {
-        plugins: [react()],
+        plugins: [reactRouter()],
 
         server: {
             host: "0.0.0.0",
@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
                 "/cms-media": {
                     target: apiTarget,
                     changeOrigin: true,
-                }
+                },
             },
         },
     };

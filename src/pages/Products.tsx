@@ -2282,7 +2282,15 @@ export default function Products() {
                                                 projects.length
                                             );
                                         const distance = Math.abs(position);
-                                        if (distance > 4) {
+
+                                        const maxVisibleDistance =
+                                            window.innerWidth <= 640
+                                                ? 3
+                                                : window.innerWidth <= 900
+                                                    ? 4
+                                                    : 6;
+
+                                        if (distance > maxVisibleDistance) {
                                             return null;
                                         }
                                         const scale =

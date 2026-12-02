@@ -42,6 +42,11 @@ type HomeProject = Project & {
     category_name_en?: string | null;
 };
 
+type HomeInitialData = {
+    dashboard: ApiDashboard | null;
+    projects: ApiProjectsResponse;
+};
+
 function normalizeDashboard(
     data: ApiDashboard | null
 ): LocalizedDashboard | null {
@@ -123,11 +128,16 @@ function normalizeProjects(
     });
 }
 
-export default function Home() {
+export default function Home({
+    initialData,
+}: {
+    initialData?: HomeInitialData;
+}) {
     const navigate = useNavigate();
     const { t, language } = useLanguage();
 
     useEffect(() => {
+
         const seoContent = language === "en"
             ? {
                 title: "Architecture, Interior Design & Design-Build Services in Cirebon | AR4N Group",
@@ -148,12 +158,21 @@ export default function Home() {
         
 
     const [dashboard, setDashboard] =
-        useState<LocalizedDashboard | null>(null);
+    useState<LocalizedDashboard | null>(
+        () => initialData
+            ? normalizeDashboard(initialData.dashboard)
+            : null
+    );
 
     const [projects, setProjects] =
-        useState<HomeProject[]>([]);
+        useState<HomeProject[]>(
+            () => initialData
+                ? normalizeProjects(initialData.projects)
+                : []
+        );
 
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] =
+        useState(!initialData);
 
     const [error, setError] =
         useState<string | null>(null);
@@ -212,6 +231,21 @@ export default function Home() {
     }, [loading]);
 
     useEffect(() => {
+        if (initialData) {
+            setDashboard(
+                normalizeDashboard(initialData.dashboard)
+            );
+
+            setProjects(
+                normalizeProjects(initialData.projects)
+            );
+
+        setError(null);
+        setLoading(false);
+
+        return;
+        }
+
         let active = true;
 
         async function loadHomeData() {

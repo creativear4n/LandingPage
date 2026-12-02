@@ -1,5 +1,4 @@
 import {
-    BrowserRouter,
     Routes,
     Route,
     Navigate,
@@ -167,9 +166,5 @@ function AppContent() {
 }
 
 export default function App() {
-    return (
-        <BrowserRouter>
-            <AppContent />
-        </BrowserRouter>
-    );
+    return <AppContent />;
 }

@@ -327,32 +327,45 @@ interface LanguageContextValue {
 const LanguageContext =
     createContext<LanguageContextValue | null>(null);
 
-function getInitialLanguage(): Language {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === "en" || saved === "id") return saved;
-    } catch {
-        // Use the default language when storage is unavailable.
-    }
-    return "id";
-}
 
 export function LanguageProvider({
     children,
 }: {
     children: ReactNode;
 }) {
-    const [language, setLanguage] =
-        useState<Language>(getInitialLanguage);
+    // Bahasa awal selalu konsisten untuk SSR dan hydration.
+    const [language, setLanguage] = useState<Language>("id");
 
+    const [languageRestored, setLanguageRestored] =
+        useState(false);
+
+    // Pulihkan preferensi bahasa setelah komponen dipasang.
+    useEffect(() => {
+        try {
+            const saved = window.localStorage.getItem(STORAGE_KEY);
+
+            if (saved === "en" || saved === "id") {
+                setLanguage(saved);
+            }
+        } catch {
+            // Gunakan bahasa default jika storage tidak tersedia.
+        }
+
+        setLanguageRestored(true);
+    }, []);
+
+    // Sinkronisasi bahasa dan penyimpanan browser.
     useEffect(() => {
         document.documentElement.lang = language;
+
+        if (!languageRestored) return;
+
         try {
-            localStorage.setItem(STORAGE_KEY, language);
+            window.localStorage.setItem(STORAGE_KEY, language);
         } catch {
-            // Language remains active for the current session.
+            // Bahasa tetap aktif selama sesi berjalan.
         }
-    }, [language]);
+    }, [language, languageRestored]);
 
     const value = useMemo<LanguageContextValue>(
         () => ({
@@ -372,10 +385,12 @@ export function LanguageProvider({
 
 export function useLanguage() {
     const context = useContext(LanguageContext);
+
     if (!context) {
         throw new Error(
             "useLanguage harus digunakan di dalam LanguageProvider."
         );
     }
+
     return context;
 }

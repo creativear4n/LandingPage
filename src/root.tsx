@@ -1,4 +1,6 @@
-
+import { useState } from "react";
+import { useLocation } from "react-router";
+import IntroAnimation from "./components/IntroAnimation";
 import type { ReactNode } from "react";
 
 import {
@@ -221,8 +223,17 @@ export function Layout({
 }
 
 export default function Root() {
+    const location = useLocation();
+    const [showIntro, setShowIntro] = useState(true);
+
     return (
         <LanguageProvider>
+            {location.pathname === "/" && showIntro && (
+                <IntroAnimation
+                    onComplete={() => setShowIntro(false)}
+                />
+            )}
+
             <Outlet />
         </LanguageProvider>
     );

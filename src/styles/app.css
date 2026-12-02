@@ -7863,8 +7863,12 @@ html.about-reveal-ready
 }
 
 .projects-page-axiom .projects-listing-heading h2 {
+    font-family: "Space Grotesk", sans-serif;
     font-size: clamp(48px, 6vw, 76px);
-    line-height: 1;
+    font-weight: 700;
+    line-height: 0.94;
+    letter-spacing: -0.055em;
+    color: #f4f5f1;
 }
 
 .projects-page-axiom .projects-listing-description {

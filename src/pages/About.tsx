@@ -275,7 +275,7 @@ function TeamCarousel({
                 
                 setCarouselStep(190);
                 setVisibleBefore(3);
-                setVisibleAfter(2);
+                setVisibleAfter(3);
             }
         }
 

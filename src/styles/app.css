@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@900&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6625,63 +6625,76 @@ html.about-reveal-ready
 .team-card__vertical {
     position: absolute;
     z-index: 1;
-    inset: 12px 9px 88px;
+    inset: 18px 12px 100px;
 
     display: flex;
     align-items: center;
     justify-content: space-between;
 
-    color: rgba(145, 132, 105, .32);
+    color: rgba(145, 132, 105, .28);
     pointer-events: none;
 }
 
 .team-card__vertical span {
     display: block;
 
-    font-family: "Playfair Display", Georgia, serif;
-    font-size: clamp(34px, 5vw, 56px);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: .04em;
+    font-family: "Montserrat", sans-serif;
+    font-size: clamp(38px, 5vw, 58px);
+    font-weight: 900;
+    line-height: .9;
+    letter-spacing: -.04em;
 
     writing-mode: vertical-rl;
     text-orientation: upright;
     white-space: nowrap;
+    text-transform: uppercase;
 }
 
 
-.team-card__brand--left {
-    align-self: flex-start;
-}
-
+.team-card__brand--left,
 .team-card__brand--right {
-    align-self: center;
+    display: block;
+
+    font-family: "Montserrat", sans-serif;
+    font-size: clamp(34px, 4.5vw, 56px);
+    font-weight: 900;
+    line-height: .9;
+    letter-spacing: -.06em;
+
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: nowrap;
+    text-transform: uppercase;
 }
 
 .team-card__info {
-    left: 14px;
-    right: 14px;
+    position: absolute;
+    z-index: 4;
+
+    top: auto;
+    left: 12px;
+    right: 12px;
     bottom: 12px;
 
-    min-height: 94px;
-    padding: 18px 16px;
+    min-height: 88px;
+    padding: 15px 14px;
 
     display: flex;
     flex-direction: column;
     justify-content: center;
 
     background: rgba(42, 29, 25, .97);
-    border: 1px solid rgba(198, 161, 115, .7);
+    border: 1px solid rgba(198, 161, 115, .65);
     backdrop-filter: blur(10px);
+    color: #f1eee8;
 }
 
 .team-card__info h3 {
-    margin: 0 0 8px;
-    font-family: "Playfair Display", Georgia, serif;
-    font-size: 20px;
-    line-height: 1.25;
-    font-weight: 700;
+    margin: 0 0 7px;
     color: #f1eee8;
+    font-family: "Playfair Display", serif;
+    font-size: 18px;
+    font-weight: 700;
 }
 
 .team-card__info .team-card__position {

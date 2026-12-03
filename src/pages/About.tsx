@@ -446,8 +446,9 @@ function TeamCarousel({
                                         />
                                     )}
 
-                                    <div className="team-card__vertical">
-                                        AR4N GROUP
+                                    <div className="team-card__vertical" aria-hidden="true">
+                                        <span className="team-card__brand--left">AR4N</span>
+                                        <span className="team-card__brand--right">GROUP</span>
                                     </div>
 
                                     <div className="team-card__info">

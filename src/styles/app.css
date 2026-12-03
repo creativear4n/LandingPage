@@ -6537,6 +6537,7 @@ html.about-reveal-ready
 }
 
 .team-card {
+    container-type: inline-size;
     appearance: none;
     position: relative;
     isolation: isolate;
@@ -6570,8 +6571,11 @@ html.about-reveal-ready
 }
 
 .team-card::before {
-    inset: 16px 16px 92px;
+    content: "";
+    position: absolute;
+    inset: 8px;
     z-index: 1;
+
     border: 1px solid rgba(198, 161, 115, .38);
     pointer-events: none;
 }
@@ -6599,17 +6603,18 @@ html.about-reveal-ready
     z-index: 2;
     left: 50%;
     bottom: 92px;
-    width: 150%;
-    height: 130%;
+    width: 116%;
+    height: 100%;
     object-fit: contain;
     object-position: center bottom;
-    transform: translateX(-50%);
+    transform: translateX(-50%) scale(1.6);
+    transform-origin: center bottom;
     filter: drop-shadow(0 10px 15px rgba(0, 0, 0, .2));
     transition: transform .5s ease;
 }
 
 .team-card:hover .team-card__photo {
-    transform: translateX(-50%) translateY(-5px) scale(1.015);
+    transform: translateX(-50%) translateY(-5px) scale(1.6);
 }
 
 .team-card__initial {
@@ -6625,24 +6630,20 @@ html.about-reveal-ready
 .team-card__vertical {
     position: absolute;
     z-index: 1;
-    inset: 18px 12px 100px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    color: rgba(145, 132, 105, .28);
+    inset: 0;
     pointer-events: none;
 }
 
-.team-card__vertical span {
+.team-card__brand--left,
+.team-card__brand--right {
+    position: absolute;
     display: block;
 
     font-family: "Montserrat", sans-serif;
-    font-size: clamp(38px, 5vw, 58px);
+    font-size: clamp(30px, 14cqw, 56px);
     font-weight: 900;
-    line-height: .9;
-    letter-spacing: -.04em;
+    line-height: 1;
+    letter-spacing: .04em;
 
     writing-mode: vertical-rl;
     text-orientation: upright;
@@ -6650,21 +6651,30 @@ html.about-reveal-ready
     text-transform: uppercase;
 }
 
+.team-card__brand--left {
+    left: 5%;
+    top: 23%;
 
-.team-card__brand--left,
+    background: linear-gradient(
+        to bottom,
+        rgba(198, 161, 115, .20) 0%,
+        rgba(198, 161, 115, .20) 48%,
+        #c6a173 65%,
+        #c6a173 100%
+    );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
 .team-card__brand--right {
-    display: block;
+    right: 5%;
+    top: 2%;
 
-    font-family: "Montserrat", sans-serif;
-    font-size: clamp(34px, 4.5vw, 56px);
-    font-weight: 900;
-    line-height: .9;
-    letter-spacing: -.06em;
-
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    white-space: nowrap;
-    text-transform: uppercase;
+    color: #c6a173;
+    opacity: .9;
 }
 
 .team-card__info {
@@ -6690,24 +6700,26 @@ html.about-reveal-ready
 }
 
 .team-card__info h3 {
-    margin: 0 0 7px;
+    margin: 0 0 6px;
     color: #f1eee8;
     font-family: "Playfair Display", serif;
-    font-size: 18px;
-    font-weight: 700;
+    font-size: clamp(17px, 6.2cqw, 26px);
+    font-weight: 600;
+    line-height: 1.4;
 }
 
 .team-card__info .team-card__position {
     margin: 0;
-    font-size: 12px;
-    font-weight: 600;
     color: #c6a173;
+    font-size: clamp(11px, 3.8cqw, 16px);
+    font-weight: 600;
 }
 
 .team-card__position {
     margin: 0;
     color: #c6a173;
     font-size: 11px;
+    font-size: clamp(11px, 3.8cqw, 16px);
     font-weight: 600;
 }
 
@@ -7364,7 +7376,10 @@ html.about-reveal-ready
     width: 100%;
     height: clamp(390px, 41vw, 460px);
     padding: 0;
-    overflow: hidden;
+
+    overflow-x: clip;
+    overflow-y: visible;
+
     perspective: 1200px;
     touch-action: pan-y;
     user-select: none;

@@ -6570,7 +6570,7 @@ html.about-reveal-ready
 }
 
 .team-card::before {
-    inset: 15px;
+    inset: 16px 16px 92px;
     z-index: 1;
     border: 1px solid rgba(198, 161, 115, .38);
     pointer-events: none;
@@ -6598,7 +6598,7 @@ html.about-reveal-ready
     position: absolute;
     z-index: 2;
     left: 50%;
-    bottom: 72px;
+    bottom: 92px;
     width: 116%;
     height: 100%;
     object-fit: contain;

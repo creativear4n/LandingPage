@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import IntroAnimation from "./components/IntroAnimation";
 import type { ReactNode } from "react";
@@ -222,18 +222,29 @@ export function Layout({
     );
 }
 
+const INTRO_SESSION_KEY = "ar4n_intro_played";
+
 export default function Root() {
     const location = useLocation();
-    const [showIntro, setShowIntro] = useState(true);
+    const [initialPath] = useState(location.pathname);
+    const [showIntro, setShowIntro] = useState(false);
+
+    useEffect(() => {
+        if (initialPath !== "/") return;
+
+        if (sessionStorage.getItem(INTRO_SESSION_KEY) === "1") return;
+
+        sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+        setShowIntro(true);
+    }, [initialPath]);
 
     return (
         <LanguageProvider>
-            {location.pathname === "/" && showIntro && (
+            {showIntro && (
                 <IntroAnimation
                     onComplete={() => setShowIntro(false)}
                 />
             )}
-
             <Outlet />
         </LanguageProvider>
     );

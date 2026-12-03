@@ -2307,8 +2307,6 @@ export default function Products() {
                                                 `scale(${scale}) ` +
                                                 `rotateY(${-position * 10}deg)`,
                                             zIndex: 10 - distance,
-                                            animationDelay:
-                                                `${distance * 100}ms`,
                                         };
                                         const thumbnail =
                                             getCmsMediaUrl(

@@ -6599,8 +6599,8 @@ html.about-reveal-ready
     z-index: 2;
     left: 50%;
     bottom: 92px;
-    width: 116%;
-    height: 100%;
+    width: 150%;
+    height: 130%;
     object-fit: contain;
     object-position: center bottom;
     transform: translateX(-50%);

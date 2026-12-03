@@ -252,6 +252,9 @@ function TeamCarousel({
 
     const [activeIndex, setActiveIndex] = useState(0);
     const [carouselStep, setCarouselStep] = useState(190);
+    
+    const [visibleBefore, setVisibleBefore] = useState(3);
+    const [visibleAfter, setVisibleAfter] = useState(2);
 
     const pointerStartX = useRef<number | null>(null);
     const suppressCardClick = useRef(false);
@@ -259,11 +262,20 @@ function TeamCarousel({
     useEffect(() => {
         function updateCarouselStep() {
             if (window.innerWidth <= 640) {
+                
                 setCarouselStep(120);
+                setVisibleBefore(1);
+                setVisibleAfter(1);
             } else if (window.innerWidth <= 900) {
+                
                 setCarouselStep(150);
+                setVisibleBefore(2);
+                setVisibleAfter(2);
             } else {
+                
                 setCarouselStep(190);
+                setVisibleBefore(3);
+                setVisibleAfter(2);
             }
         }
 
@@ -382,7 +394,12 @@ function TeamCarousel({
                         const position = index - activeIndex;
                         const distance = Math.abs(position);
 
-                        if (distance > 2) return null;
+                        if (
+                            position < -visibleBefore ||
+                            position > visibleAfter
+                        ) {
+                            return null;
+                        }
 
                         const scale =
                             distance === 0
@@ -399,7 +416,7 @@ function TeamCarousel({
                                 `scale(${scale}) ` +
                                 `rotateY(${-position * 10}deg)`,
                             zIndex: 10 - distance,
-                            opacity: distance === 2 ? 0.75 : 1,
+                            opacity: distance >= 2 ? 0.75 : 1,
                         };
 
                         return (
@@ -447,6 +464,16 @@ function TeamCarousel({
                                     )}
 
                                     <div className="team-card__vertical" aria-hidden="true">
+                                        {/* WATERMARK BESAR */}
+                                        <span className="team-card__brand-muted team-card__brand-muted--left">
+                                            AR4N
+                                        </span>
+
+                                        <span className="team-card__brand-muted team-card__brand-muted--right">
+                                            GROUP
+                                        </span>
+
+                                        {/* WATERMARK EMAS */}
                                         <span className="team-card__brand--left">AR4N</span>
                                         <span className="team-card__brand--right">GROUP</span>
                                     </div>

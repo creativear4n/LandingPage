@@ -6634,47 +6634,54 @@ html.about-reveal-ready
     pointer-events: none;
 }
 
+.team-card__brand-muted,
 .team-card__brand--left,
 .team-card__brand--right {
     position: absolute;
     display: block;
 
     font-family: "Montserrat", sans-serif;
-    font-size: clamp(30px, 14cqw, 56px);
     font-weight: 900;
-    line-height: 1;
-    letter-spacing: .04em;
-
     writing-mode: vertical-rl;
     text-orientation: upright;
     white-space: nowrap;
     text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: .04em;
+}
+
+/* LAPISAN BELAKANG: BESAR DAN GELAP */
+.team-card__brand-muted {
+    font-size: clamp(42px, 20cqw, 72px);
+    color: rgba(145, 132, 105, .28);
+}
+
+.team-card__brand-muted--left {
+    left: 5%;
+    top: 17%;
+}
+
+.team-card__brand-muted--right {
+    right: 5%;
+    top: 0%;
+}
+
+/* LAPISAN DEPAN: KECIL DAN EMAS */
+.team-card__brand--left,
+.team-card__brand--right {
+    font-size: clamp(30px, 14cqw, 50px);
+    color: #c6a173;
+    opacity: .95;
 }
 
 .team-card__brand--left {
     left: 5%;
-    top: 23%;
-
-    background: linear-gradient(
-        to bottom,
-        rgba(198, 161, 115, .20) 0%,
-        rgba(198, 161, 115, .20) 48%,
-        #c6a173 65%,
-        #c6a173 100%
-    );
-
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    top: 43%;
 }
 
 .team-card__brand--right {
     right: 5%;
     top: 2%;
-
-    color: #c6a173;
-    opacity: .9;
 }
 
 .team-card__info {
@@ -6907,8 +6914,12 @@ html.about-reveal-ready
     width: 100%;
     height: 100%;
     min-height: 420px;
+
     object-fit: contain;
     object-position: center bottom;
+
+    transform: scale(1.35);
+    transform-origin: center bottom;
 }
 
 .team-modal__photo span {
@@ -7033,6 +7044,8 @@ html.about-reveal-ready
 
     .team-modal__photo img {
         min-height: 260px;
+        transform: scale(1.12);
+        transform-origin: center bottom;
     }
 
     .team-modal__content {

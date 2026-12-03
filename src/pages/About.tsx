@@ -627,8 +627,11 @@ export default function About( {
             pageType: "AboutPage",
         });
     }, [language]);
-
+    
     useEffect(() => {
+        let active = true;
+
+        // Data prerender tetap menjadi data awal.
         if (initialData) {
             setAboutUs(normalizeAboutUs(initialData.aboutUs));
 
@@ -640,19 +643,20 @@ export default function About( {
 
             setError(null);
             setLoading(false);
-            return;
         }
-
-        let active = true;
 
         async function loadAboutPage() {
             try {
-                setLoading(true);
+                if (!initialData) {
+                    setLoading(true);
+                }
+
                 setError(null);
 
+                // Ambil data terkini langsung dari API.
                 const [aboutData, testimonialData] = await Promise.all([
-                    getAboutUs(),
-                    getTestimonials(),
+                    getAboutUs({ fresh: true }),
+                    getTestimonials({ fresh: true }),
                 ]);
 
                 if (!active) return;
@@ -667,10 +671,19 @@ export default function About( {
             } catch (reason) {
                 if (!active) return;
 
-                console.error("Failed to load About page data:", reason);
-                setError("loadFailed");
+                console.error(
+                    "Failed to refresh About page data:",
+                    reason
+                );
+
+                // Jika data prerender tersedia, pertahankan data tersebut.
+                if (!initialData) {
+                    setError("loadFailed");
+                }
             } finally {
-                if (active) setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
             }
         }
 

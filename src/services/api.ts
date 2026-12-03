@@ -48,9 +48,6 @@ const ASSET_BASE_URL = (
     import.meta.env.VITE_ASSET_BASE_URL ||
     `${API_ORIGIN}/cms-media`
 ).replace(/\/+$/, "");
-// ========================================
-// FRONTEND MEMORY CACHE
-// ========================================
 
 const API_CACHE_TTL_MS = 60 * 1000;
 
@@ -61,11 +58,8 @@ type ApiCacheEntry = {
 
 const apiResponseCache = new Map<string, ApiCacheEntry>();
 
-// Menampung request yang masih berjalan agar tidak
-// terjadi request ganda ke endpoint yang sama.
 const pendingApiRequests = new Map<string, Promise<unknown>>();
 
-// Hapus cache secara manual jika diperlukan.
 export function clearApiCache(endpoint?: string): void {
     if (!endpoint) {
         apiResponseCache.clear();
@@ -77,20 +71,35 @@ export function clearApiCache(endpoint?: string): void {
     apiResponseCache.delete(requestUrl);
 }
 
-function fetchApi<T>(endpoint: string): Promise<T> {
+
+type FetchApiOptions = {
+    fresh?: boolean;
+};
+
+function fetchApi<T>(
+    endpoint: string,
+    options: FetchApiOptions = {}
+): Promise<T> {
+    const { fresh = false } = options;
     const requestUrl = getRequestUrl(endpoint);
 
-    const cached = apiResponseCache.get(requestUrl);
+    if (!fresh) {
+        const cached = apiResponseCache.get(requestUrl);
 
-    if (cached) {
-        if (cached.expiresAt > Date.now()) {
-            return Promise.resolve(cached.data as T);
+        if (cached) {
+            if (cached.expiresAt > Date.now()) {
+                return Promise.resolve(cached.data as T);
+            }
+
+            apiResponseCache.delete(requestUrl);
         }
-
-        apiResponseCache.delete(requestUrl);
     }
 
-    const pendingRequest = pendingApiRequests.get(requestUrl);
+    const pendingKey = fresh
+        ? `${requestUrl}::fresh`
+        : requestUrl;
+
+    const pendingRequest = pendingApiRequests.get(pendingKey);
 
     if (pendingRequest) {
         return pendingRequest as Promise<T>;
@@ -99,7 +108,7 @@ function fetchApi<T>(endpoint: string): Promise<T> {
     const request = (async (): Promise<T> => {
         const response = await fetch(requestUrl, {
             method: "GET",
-            cache: "default",
+            cache: fresh ? "no-store" : "default",
             headers: {
                 Accept: "application/json",
             },
@@ -119,20 +128,23 @@ function fetchApi<T>(endpoint: string): Promise<T> {
             );
         }
 
-        apiResponseCache.set(requestUrl, {
-            data: result.data,
-            expiresAt: Date.now() + API_CACHE_TTL_MS,
-        });
+        if (!fresh) {
+            apiResponseCache.set(requestUrl, {
+                data: result.data,
+                expiresAt: Date.now() + API_CACHE_TTL_MS,
+            });
+        }
 
         return result.data;
     })().finally(() => {
-        pendingApiRequests.delete(requestUrl);
+        pendingApiRequests.delete(pendingKey);
     });
 
-    pendingApiRequests.set(requestUrl, request);
+    pendingApiRequests.set(pendingKey, request);
 
     return request;
 }
+
 
 export function getImageUrl(
     path: string | null | undefined
@@ -168,16 +180,15 @@ export function getImageUrl(
     return `${ASSET_BASE_URL}/${normalizedPath}`;
 }
 
-// ========================================
-// API ENDPOINTS
-// ========================================
 
 export function getDashboard(): Promise<ApiDashboard | null> {
     return fetchApi<ApiDashboard | null>("dashboard");
 }
 
-export function getAboutUs(): Promise<ApiAboutUs | null> {
-    return fetchApi<ApiAboutUs | null>("about-us");
+export function getAboutUs(
+    options?: FetchApiOptions
+): Promise<ApiAboutUs | null> {
+    return fetchApi<ApiAboutUs | null>("about-us", options);
 }
 
 export function getWork(): Promise<ApiWork | null> {
@@ -196,13 +207,11 @@ export function getProjects(): Promise<ApiProjectsResponse> {
     return fetchApi<ApiProjectsResponse>("projects");
 }
 
-export function getTestimonials(): Promise<ApiTestimonial[]> {
-    return fetchApi<ApiTestimonial[]>("testimonials");
+export function getTestimonials(
+    options?: FetchApiOptions
+): Promise<ApiTestimonial[]> {
+    return fetchApi<ApiTestimonial[]>("testimonials", options);
 }
-
-// ========================================
-// LANDING PAGE DATA
-// ========================================
 
 export async function getLandingPageApiData() {
     const [

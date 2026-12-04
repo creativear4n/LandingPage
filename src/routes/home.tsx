@@ -1,5 +1,5 @@
 import { useLoaderData } from "react-router";
-
+import { createRouteMeta } from "../utils/route-meta";
 import Home from "../pages/Home";
 import {
     getDashboard,
@@ -19,17 +19,14 @@ export async function loader() {
 }
 
 export function meta() {
-    return [
-        {
-            tagName: "link",
-            rel: "canonical",
-            href: "https://ar4n.com/",
-        },
-        {
-            property: "og:url",
-            content: "https://ar4n.com/",
-        },
-    ];
+    return createRouteMeta({
+        title:
+            "AR4N Group | Jasa Arsitek, Interior & Design Build Cirebon",
+        description:
+            "AR4N Group melayani jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan pengurusan PBG dan SLF di Cirebon.",
+        path: "/",
+        image: "/assets/thumbnail1.png",
+    });
 }
 
 export default function HomeRoute() {

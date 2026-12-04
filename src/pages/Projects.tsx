@@ -37,12 +37,12 @@ import type {
     ApiProjectsResponse,
 } from "../types";
 
-type CategorySlug =
+export type CategorySlug =
     | "design"
     | "buildings"
     | "pbg-slf";
 
-type CategoryConfig = {
+export type CategoryConfig = {
     apiName: string;
     title: string;
 };
@@ -70,12 +70,12 @@ type ApiPbgProject = {
     } | null;
 };
 
-type ApiProjectsResponseWithPbg = ApiProjectsResponse & {
+export type ApiProjectsResponseWithPbg = ApiProjectsResponse & {
     pbg_projects?: ApiPbgProject[];
     project_hero_images?: ApiProjectHeroImage[];
 };
 
-const projectCategories: Record<CategorySlug, CategoryConfig> = {
+export const projectCategories: Record<CategorySlug, CategoryConfig> = {
     design: {
         apiName: "desain",
         title: "Design",
@@ -92,13 +92,16 @@ const projectCategories: Record<CategorySlug, CategoryConfig> = {
     },
 };
 
-type ProjectSeoConfig = {
+export type ProjectSeoConfig = {
     title: string;
     description: string;
     robots: "index,follow" | "noindex,follow";
 };
 
-const projectSeo: Record<CategorySlug, ProjectSeoConfig> = {
+export const projectSeo: Record<
+    CategorySlug,
+    ProjectSeoConfig
+    > = {
     design: {
         title: "AR4N Group | Portofolio Proyek Arsitektur & Interior Cirebon",
         description:
@@ -121,7 +124,7 @@ const projectSeo: Record<CategorySlug, ProjectSeoConfig> = {
     },
 };
 
-type ProjectData = {
+export type ProjectData = {
     id: number;
     id_product: number;
     id_project_category: number;
@@ -146,7 +149,7 @@ type ProjectData = {
 };
 
 
-function isCategorySlug(
+export function isCategorySlug(
     value: string | undefined
 ): value is CategorySlug {
     return (
@@ -202,7 +205,7 @@ function getLocalizedCategoryTitle(
             : t("pbgSlf");
 }
 
-function findProductByCategory(
+export function findProductByCategory(
     products: ApiProduct[],
     category: CategorySlug,
     config: CategoryConfig
@@ -388,7 +391,7 @@ function normalizePbgProjects(
 }
 
 
-function normalizeProjectsByCategory(
+export function normalizeProjectsByCategory(
     response: ApiProjectsResponseWithPbg,
     productId: number,
     category: CategorySlug
@@ -406,6 +409,52 @@ function normalizeProjectsByCategory(
     );
 }
 
+export type ProjectsInitialData = {
+    products: Awaited<ReturnType<typeof getProducts>>;
+    projects: Awaited<ReturnType<typeof getProjects>>;
+};
+
+function prepareProjectsCategoryData(
+    category: CategorySlug,
+    initialData: ProjectsInitialData
+) {
+    const config = projectCategories[category];
+
+    const product = findProductByCategory(
+        initialData.products,
+        category,
+        config
+    );
+
+    if (!product) {
+        return null;
+    }
+
+    const projectsResponse =
+        initialData.projects as ApiProjectsResponseWithPbg;
+
+    const selectedHero = (
+        projectsResponse.project_hero_images ?? []
+    ).find(
+        (item) =>
+            Number(item.id_product) === Number(product.id)
+    );
+
+    return {
+        product,
+
+        projects: normalizeProjectsByCategory(
+            projectsResponse,
+            product.id,
+            category
+        ),
+
+        heroImage: getCmsMediaUrl(
+            selectedHero?.hero_image_url ||
+            selectedHero?.hero_image
+        ),
+    };
+}
 
 function ProjectsHero({
     image,
@@ -484,15 +533,28 @@ function ProjectError({
 
 export default function Projects({
     manageSeo = true,
+    initialData,
 }: {
     manageSeo?: boolean;
+    initialData?: ProjectsInitialData;
 }) {
     const { t, language } = useLanguage();
 
     const { category } = useParams();
 
+    const initialCategoryData =
+        initialData && isCategorySlug(category)
+            ? prepareProjectsCategoryData(
+                category,
+                initialData
+            )
+        : null;
+
     const [projectHeroImage, setProjectHeroImage] =
-        useState<string | null>(null);
+        useState<string | null>(
+            initialCategoryData?.heroImage ?? null
+        );
+
 
     const categoryConfig = isCategorySlug(category)
         ? projectCategories[category]
@@ -501,18 +563,32 @@ export default function Projects({
         ? getLocalizedCategoryTitle(category, t)
         : undefined;
 
-    const [projects, setProjects] = useState<ProjectData[]>([]);
+    const [projects, setProjects] =
+        useState<ProjectData[]>(
+            initialCategoryData?.projects ?? []
+        );
+
 
     const [loadedCategory, setLoadedCategory] =
-        useState<CategorySlug | null>(null);
+        useState<CategorySlug | null>(
+            initialCategoryData && isCategorySlug(category)
+                ? category
+                : null
+        );
+
 
     const [searchQuery, setSearchQuery] = useState("");
 
-    const [product, setProduct] = useState<ApiProduct | null>(null);
+    const [product, setProduct] =
+        useState<ApiProduct | null>(
+            initialCategoryData?.product ?? null
+        );
 
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] =
+        useState(!initialData);
 
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] =
+        useState<string | null>(null);
 
     useEffect(() => {
         const seoContent: Record<
@@ -579,6 +655,43 @@ export default function Projects({
     }, [category, manageSeo, language]);
 
     useEffect(() => {
+        if (initialData) {
+            if (!isCategorySlug(category)) {
+                setLoadedCategory(null);
+                setProjectHeroImage(null);
+                setProduct(null);
+                setProjects([]);
+                setError("categoryNotFound");
+                setLoading(false);
+                return;
+            }
+
+            const prepared = prepareProjectsCategoryData(
+                category,
+                initialData
+            );
+
+            if (!prepared) {
+                setLoadedCategory(null);
+                setProjectHeroImage(null);
+                setProduct(null);
+                setProjects([]);
+                setError("categoryNotFound");
+                setLoading(false);
+                return;
+            }
+
+            setProjectHeroImage(prepared.heroImage);
+            setProduct(prepared.product);
+            setProjects(prepared.projects);
+            setLoadedCategory(category);
+
+            setError(null);
+            setLoading(false);
+
+            return;
+        }
+
         let active = true;
 
         async function loadProjects() {
@@ -627,7 +740,6 @@ export default function Projects({
                 const projectsData =
                     projectsResponse as ApiProjectsResponseWithPbg;
 
-                // Cari Hero Image berdasarkan ID Product
                 const selectedHero = (
                     projectsData.project_hero_images ?? []
                 ).find(
@@ -636,7 +748,15 @@ export default function Projects({
                         Number(selectedProduct.id)
                 );
 
-                // Gunakan Hero Image dari CMS Project
+                const normalizedProjects =
+                    normalizeProjectsByCategory(
+                        projectsData,
+                        selectedProduct.id,
+                        category
+                    );
+
+                if (!active) return;
+
                 setProjectHeroImage(
                     getCmsMediaUrl(
                         selectedHero?.hero_image_url ||
@@ -645,14 +765,6 @@ export default function Projects({
                 );
 
                 setProduct(selectedProduct);
-
-                // Ambil project berdasarkan kategori layanan
-                const normalizedProjects = normalizeProjectsByCategory(
-                    projectsData,
-                    selectedProduct.id,
-                    category
-                );
-
                 setProjects(normalizedProjects);
                 setLoadedCategory(category);
 
@@ -662,7 +774,11 @@ export default function Projects({
                 setLoadedCategory(null);
                 setProjectHeroImage(null);
 
-                console.error("Failed to load Projects page:", reason);
+                console.error(
+                    "Failed to load Projects page:",
+                    reason
+                );
+
                 setError("loadFailed");
 
             } finally {
@@ -677,7 +793,7 @@ export default function Projects({
         return () => {
             active = false;
         };
-    }, [category]);
+    }, [category, initialData]);
 
     // Buat structured data CollectionPage setelah data kategori selesai dimuat.
     useEffect(() => {
@@ -1000,7 +1116,11 @@ export default function Projects({
     );
 }
 
-export function ProjectDetail() {
+export function ProjectDetail({
+    initialData,
+}: {
+    initialData?: ProjectsInitialData;
+}) {
     const { t, language } = useLanguage();
     const {
         category,
@@ -1014,12 +1134,37 @@ export function ProjectDetail() {
     const categoryConfig = isCategorySlug(category)
         ? projectCategories[category]
         : null;
+    
+    const initialCategoryData =
+        initialData && isCategorySlug(category)
+            ? prepareProjectsCategoryData(
+                category,
+                initialData
+            )
+            : null;
 
-    const [project, setProject] = useState<ProjectData | null>(null);
+    const initialProject =
+        initialCategoryData && projectId &&
+        /^\d+$/.test(projectId)
+            ? initialCategoryData.projects.find(
+                (item) =>
+                    Number(item.id) === Number(projectId)
+            ) ?? null
+            : null;
 
-    const [loading, setLoading] = useState(true);
+    const [project, setProject] =
+        useState<ProjectData | null>(
+            initialProject
+        );
 
-    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(!initialData);
+
+    const [error, setError] =
+        useState<string | null>(
+            initialData && !initialProject
+                ? "projectNotFound"
+                : null
+        );
 
     useEffect(() => {
         const hasValidProject = Boolean(
@@ -1087,6 +1232,38 @@ export function ProjectDetail() {
     }, [category, projectId, project, categoryConfig, language]);
 
     useEffect(() => {
+        if (initialData) {
+            const prepared =
+                isCategorySlug(category)
+                    ? prepareProjectsCategoryData(
+                        category,
+                        initialData
+                    )
+                    : null;
+
+            const selectedProject =
+                prepared &&
+                projectId &&
+                /^\d+$/.test(projectId)
+                    ? prepared.projects.find(
+                        (item) =>
+                            Number(item.id) === Number(projectId)
+                    ) ?? null
+                    : null;
+
+            setProject(selectedProject);
+
+            setError(
+                selectedProject
+                    ? null
+                    : "projectNotFound"
+            );
+
+            setLoading(false);
+
+            return;
+        }
+
         let active = true;
 
         async function loadProjectDetail() {
@@ -1095,6 +1272,7 @@ export function ProjectDetail() {
                 !projectId ||
                 !/^\d+$/.test(projectId)
             ) {
+                setProject(null);
                 setLoading(false);
                 setError("projectNotFound");
                 return;
@@ -1105,6 +1283,7 @@ export function ProjectDetail() {
             try {
                 setLoading(true);
                 setError(null);
+                setProject(null);
 
                 const [
                     productsResponse,
@@ -1126,11 +1305,12 @@ export function ProjectDetail() {
                     throw new Error("projectDataUnavailable");
                 }
 
-                const categoryProjects = normalizeProjectsByCategory(
-                    projectsResponse as ApiProjectsResponseWithPbg,
-                    selectedProduct.id,
-                    category
-                );
+                const categoryProjects =
+                    normalizeProjectsByCategory(
+                        projectsResponse as ApiProjectsResponseWithPbg,
+                        selectedProduct.id,
+                        category
+                    );
 
                 const selectedProject =
                     categoryProjects.find(
@@ -1142,14 +1322,24 @@ export function ProjectDetail() {
                     throw new Error("projectNotFound");
                 }
 
+                if (!active) return;
+
                 setProject(selectedProject);
+                setError(null);
 
             } catch (reason) {
                 if (!active) return;
 
-                console.error("Failed to load project detail:", reason);
+                console.error(
+                    "Failed to load project detail:",
+                    reason
+                );
+
+                setProject(null);
+
                 setError(
-                    reason instanceof Error && reason.message === "projectNotFound"
+                    reason instanceof Error &&
+                    reason.message === "projectNotFound"
                         ? "projectNotFound"
                         : "projectDataUnavailable"
                 );
@@ -1162,11 +1352,11 @@ export function ProjectDetail() {
         }
 
         loadProjectDetail();
-        setProject(null);
+
         return () => {
             active = false;
         };
-    }, [category, projectId]);
+    }, [category, projectId, initialData]);
 
     const closeModal = () => {
         if  (location.state?.from === "home") {
@@ -1183,7 +1373,10 @@ export function ProjectDetail() {
     if (loading) {
         return (
             <>
-                <Projects manageSeo={false} />
+                <Projects
+                    manageSeo={false}
+                    initialData={initialData}
+                />
 
                 <div className="project-modal">
                     <div className="project-modal-inner">
@@ -1203,7 +1396,10 @@ export function ProjectDetail() {
     if (error || !project || !categoryConfig) {
         return (
             <>
-                <Projects manageSeo={false} />
+                <Projects
+                    manageSeo={false}
+                    initialData={initialData}
+                />
 
                 <div
                     className="project-modal"
@@ -1247,7 +1443,10 @@ export function ProjectDetail() {
 
     return (
         <>
-            <Projects manageSeo={false} />
+            <Projects
+                manageSeo={false}
+                initialData={initialData}
+            />
 
             <ProjectModal
                 project={project}

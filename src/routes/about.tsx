@@ -1,4 +1,5 @@
 import { useLoaderData } from "react-router";
+import { createRouteMeta } from "../utils/route-meta";
 import About from "../pages/About";
 import {
     getAboutUs,
@@ -18,24 +19,14 @@ export async function loader() {
 }
 
 export function meta() {
-    const title =
-        "Tentang AR4N Group | Jasa Arsitektur, Interior & Konstruksi Cirebon";
-
-    const description =
-        "Kenali AR4N Group, perusahaan jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan PBG dan SLF di Cirebon.";
-
-    return [
-        { title },
-        { name: "description", content: description },
-        {
-            tagName: "link",
-            rel: "canonical",
-            href: "https://ar4n.com/about",
-        },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: "https://ar4n.com/about" },
-    ];
+    return createRouteMeta({
+        title:
+            "Tentang AR4N Group | Jasa Arsitektur, Interior & Konstruksi Cirebon",
+        description:
+            "Kenali AR4N Group, perusahaan jasa arsitektur, desain interior, design & build, konstruksi, serta pendampingan PBG dan SLF di Cirebon.",
+        path: "/about",
+        image: "/assets/thumbnail1.png",
+    });
 }
 
 export default function AboutRoute() {

@@ -53,6 +53,12 @@ import {
     getPriceList,
 } from "../services/api";
 
+export type ProductsInitialData = {
+    products: Awaited<ReturnType<typeof getProducts>>;
+    projects: Awaited<ReturnType<typeof getProjects>>;
+    priceList: Awaited<ReturnType<typeof getPriceList>>;
+};
+
 import type {
     ApiProduct,
     ApiProjectsResponse,
@@ -60,7 +66,10 @@ import type {
 
 import type { SitePage } from "../components/layout/Header";
 
-type ProductSlug = "design" | "buildings" | "pbg-slf";
+export type ProductSlug =
+    | "design"
+    | "buildings"
+    | "pbg-slf";
 
 type ProductRouteConfig = {
     page: SitePage;
@@ -207,7 +216,7 @@ type ProductScopeItem = {
 };
 
 
-const productSeo: Record<
+export const productSeo: Record<
     ProductSlug,
     {
         title: string;
@@ -825,7 +834,7 @@ function normalizeProductName(value: string): string {
         .replace(/\s+/g, " ");
 }
 
-function isMatchingProduct(
+export function isMatchingProduct(
     productName: string,
     slug: ProductSlug
 ): boolean {
@@ -840,6 +849,18 @@ function isMatchingProduct(
         default:
             return false;
     }
+}
+
+export function isProductSlug(
+    value: string | undefined
+): value is ProductSlug {
+    return (
+        value !== undefined &&
+        Object.prototype.hasOwnProperty.call(
+            productRoutes,
+            value
+        )
+    );
 }
 
 function normalizeProjects(
@@ -1042,6 +1063,57 @@ function normalizePrices(
         priceData,
         product.id
     );
+}
+
+function prepareProductData(
+    slug: ProductSlug,
+    initialData: ProductsInitialData
+) {
+    const product =
+        initialData.products.find((item) =>
+            isMatchingProduct(item.name_product, slug)
+        ) ?? null;
+
+    const priceListData = readPriceListResponse(
+        initialData.priceList
+    );
+
+    const pricelistProduct = product
+        ? priceListData.building_price_lists.find(
+              (item) =>
+                  Number(item.id) === Number(product.id)
+          )
+        : null;
+
+    const projectData =
+        initialData.projects as ProjectsApiResponse;
+
+    const projects = product
+        ? slug === "pbg-slf"
+            ? normalizePbgProjects(
+                  projectData,
+                  product.id
+              )
+            : normalizeProjects(
+                  initialData.projects,
+                  product.id
+              )
+        : [];
+
+    const priceCards = product
+        ? normalizePrices(
+              initialData.priceList,
+              product
+          )
+        : [];
+
+    return {
+        product,
+        projects,
+        priceCards,
+        heroImagePath:
+            pricelistProduct?.hero_image ?? null,
+    };
 }
 
 function getCarouselPosition(
@@ -1971,21 +2043,50 @@ function ProductInquiryModal({
     );
 }
 
-export default function Products() {
+export default function Products({
+    initialData,
+}: {
+    initialData?: ProductsInitialData;
+}) {
     const { t, language } = useLanguage();
     const { slug } = useParams();
     const productSlug = slug as ProductSlug;
     const config = productRoutes[productSlug];
-    const [product, setProduct] = useState<ApiProduct | null>(null);
+
+    const initialProductData =
+        initialData && isProductSlug(slug)
+            ? prepareProductData(slug, initialData)
+            : null;
+
+    const [product, setProduct] =
+        useState<ApiProduct | null>(
+            initialProductData?.product ?? null
+        );
+
     const [heroImagePath, setHeroImagePath] =
-        useState<string | null>(null);
-    const [projects, setProjects] = useState<ProductProject[]>([]);
-    const [priceCards, setPriceCards] = useState<PriceCardData[]>([]);
+        useState<string | null>(
+            initialProductData?.heroImagePath ?? null
+        );
+
+    const [projects, setProjects] =
+        useState<ProductProject[]>(
+            initialProductData?.projects ?? []
+        );
+
+    const [priceCards, setPriceCards] =
+        useState<PriceCardData[]>(
+            initialProductData?.priceCards ?? []
+        );
     const [selectedOrderPackage, setSelectedOrderPackage] = useState<PriceCardData | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const [carouselStep, setCarouselStep] = useState(155);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(!initialProductData);
+
+    const [error, setError] = useState<string | null>(
+        initialData && !initialProductData
+            ? "notFound"
+            : null
+    );
     const pointerStartX = useRef<number | null>(null);
     useEffect(() => {
         const seo = language === "en"
@@ -2057,6 +2158,9 @@ export default function Products() {
         if (!config) {
             setLoading(false);
             setError("notFound");
+            return;
+        }
+        if (initialData) {
             return;
         }
         let active = true;
@@ -2137,7 +2241,7 @@ export default function Products() {
         return () => {
             active = false;
         };
-    }, [slug]);
+    }, [slug, initialData]);
     function moveCarousel(direction: number) {
         if (projects.length <= 1) {
             return;
@@ -2284,9 +2388,9 @@ export default function Products() {
                                         const distance = Math.abs(position);
 
                                         const maxVisibleDistance =
-                                            window.innerWidth <= 640
+                                            carouselStep === 88
                                                 ? 3
-                                                : window.innerWidth <= 900
+                                                : carouselStep === 120
                                                     ? 4
                                                     : 6;
 

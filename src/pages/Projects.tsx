@@ -149,6 +149,18 @@ export type ProjectData = {
     }[];
 };
 
+export type ProjectModalData = Pick<
+    ProjectData,
+    | "title"
+    | "title_en"
+    | "description"
+    | "description_en"
+    | "thumbnail_url"
+    | "thumbnail_path"
+    | "work_area"
+    | "is_pbg"
+    | "images"
+>;
 
 export function isCategorySlug(
     value: string | undefined
@@ -178,7 +190,7 @@ function normalizeSearchText(value: string): string{
 }
 
 function getLocalizedProjectTitle(
-    project: ProjectData,
+    project: Pick<ProjectData, "title" | "title_en">,
     language: "en" | "id"
 ): string {
     return language === "en" && project.title_en?.trim()
@@ -187,7 +199,7 @@ function getLocalizedProjectTitle(
 }
 
 function getLocalizedProjectDescription(
-    project: ProjectData,
+    project: Pick<ProjectData, "description" | "description_en">,
     language: "en" | "id"
 ): string | null {
     return language === "en" && project.description_en?.trim()
@@ -1591,16 +1603,21 @@ function getProjectGalleryLayout(
     return result;
 }
 
-function ProjectModal({
+export function ProjectModal({
     project,
     categoryTitle,
     onClose,
+    backLabel,
 }: {
-    project: ProjectData;
+    project: ProjectModalData;
     categoryTitle: string;
     onClose: () => void;
+    backLabel?: string;
 }) {
     const { t, language } = useLanguage();
+
+    const projectBackLabel =
+        backLabel ?? t("backToProjects");
     
     const [lightboxIndex, setLightboxIndex] =
         useState<number | null>(null);
@@ -1763,7 +1780,7 @@ function ProjectModal({
                     onClick={onClose}
                 >
                     <ArrowLeft size={16} />
-                    {t("backToProjects")}
+                    {projectBackLabel}
                 </button>
 
                 <div className="project-modal-content">
@@ -1921,11 +1938,12 @@ function ProjectModal({
                     {/* FOOTER */}
                     <div className="project-modal-footer">
                         <button
+                            type="button"
                             className="project-modal-back"
                             onClick={onClose}
                         >
                             <ArrowLeft size={16} />
-                            {t("backToProjects")}
+                            {projectBackLabel}
                         </button>
                     </div>
                 </div>

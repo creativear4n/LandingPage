@@ -5,7 +5,10 @@ import { useNavigate } from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
 import Header from "../components/layout/Header";
 import MainLayout from "../components/layout/MainLayout";
-import ProjectModal from "../components/projects/ProjectModal";
+import {
+    ProjectModal,
+    type ProjectModalData,
+} from "./Projects";
 import {
     getDashboard,
     getProjects,
@@ -34,7 +37,7 @@ type LocalizedDashboard = Dashboard & {
     descbutton_home_en?: string | null;
 };
 
-type HomeProject = Project & {
+type HomeProject = Project & ProjectModalData & {
     thumbnail_path?: string | null;
     thumbnail_url?: string | null;
     title_en?: string | null;
@@ -695,18 +698,10 @@ export default function Home({
             
                 {selectedProject && (
                     <ProjectModal
-                        project={{
-                            ...selectedProject,
-                            title: language === "en"
-                                ? selectedProject.title_en || selectedProject.title
-                                : selectedProject.title,
-                            description: language === "en"
-                                ? selectedProject.description_en || selectedProject.description
-                                : selectedProject.description,
-                        }}
-                        onClose={() =>
-                            setSelectedProject(null)
-                        }
+                        project={selectedProject}
+                        categoryTitle={t("ourProjects")}
+                        backLabel={t("closePopup")}
+                        onClose={() => setSelectedProject(null)}
                     />
                 )}
         </MainLayout>

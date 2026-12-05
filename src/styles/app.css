@@ -6455,34 +6455,56 @@ button {
 
 .about-scroll-reveal {
     opacity: 1;
-    transition: opacity 1.45s
-        cubic-bezier(.4, 0, .2, 1) !important;
-    will-change: opacity;
+    transform: translate3d(0, 0, 0);
+    transition:
+        opacity 1.05s cubic-bezier(.22, 1, .36, 1),
+        transform 1.05s cubic-bezier(.22, 1, .36, 1);
+    will-change: opacity, transform;
 }
 
 /* Hero image */
 .about-hero-motion img {
-    animation: about-page-fade 1.55s
-        cubic-bezier(.4, 0, .2, 1) both !important;
+    animation:
+        about-page-fade 1.3s
+        cubic-bezier(.22, 1, .36, 1) both !important;
 }
 
 /* Hero title */
 .about-hero-motion h1 {
-    animation: about-title-rise 1.35s
-        cubic-bezier(.4, 0, .2, 1) .18s both !important;
+    animation:
+        about-title-rise 1.1s
+        cubic-bezier(.22, 1, .36, 1) .12s both !important;
 }
 
-/* Profile image and content */
 .about-profile-motion .profile-block > img,
 .about-profile-motion .profile-block > div {
-    transition: opacity 1.45s
-        cubic-bezier(.4, 0, .2, 1) !important;
+    opacity: 0;
+    transform: translate3d(0, 18px,0);
+
+    transition:
+        opacity 1.05s cubic-bezier(.22, 1, .36, 1),
+        transform 1.05s cubic-bezier(.22, 1, .36, 1) !important;
+    
+        animation: none !important;
+}
+
+.about-profile-motion .profile-block.is-ready > img {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0s;
+}
+
+.about-profile-motion .profile-block.is-ready > div {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: .12s;
 }
 
 /* Philosophy */
 .about-philosophy-copy {
-    animation: about-philosophy-reveal 1.45s
-        cubic-bezier(.4, 0, .2, 1) both !important;
+    animation:
+        about-philosophy-reveal 1.05s
+        cubic-bezier(.22, 1, .36, 1) both !important;
 }
 
 
@@ -6499,12 +6521,12 @@ button {
 @keyframes about-title-rise {
     from {
         opacity: 0;
-        transform: translateY(32px);
+        transform: translate3d(0, 24px, 0);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -7242,11 +7264,13 @@ button {
 html.about-reveal-ready
 .about-scroll-reveal:not(.is-visible) {
     opacity: 0;
+    transform: translate3d(0, 22px, 0);
 }
 
 html.about-reveal-ready
 .about-scroll-reveal.is-visible {
     opacity: 1;
+    transform: translate3d(0, 0, 0);
 }
 
 
@@ -8431,25 +8455,27 @@ html.about-reveal-ready
 }
 
 /* Home scroll reveal */
-
 .home-motion-reveal {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
+
     transition:
-        opacity .85s var(--ar4n-motion-smooth),
-        transform .85s var(--ar4n-motion-smooth);
+        opacity 1.05s cubic-bezier(.22, 1, .36, 1),
+        transform 1.05s cubic-bezier(.22, 1, .36, 1);
+
+    will-change: opacity, transform;
 }
 
 html.home-motion-ready
 .home-motion-reveal:not(.is-visible) {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translate3d(0, 22px, 0);
 }
 
 html.home-motion-ready
 .home-motion-reveal.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -8459,7 +8485,6 @@ html.home-motion-ready
         transition: none !important;
     }
 }
-
 
 /* =========================================================
    AR4N GROUP — RESPONSIVE REFINEMENT

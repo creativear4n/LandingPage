@@ -12,11 +12,18 @@ interface MainLayoutProps {
 export default function MainLayout({
     page,
     children,
+    headerOverlay = false,
 }: MainLayoutProps) {
     return (
         <div className="site-shell">
             {page !== "home" && (
-                <Header page={page} />
+                headerOverlay ? (
+                    <div className="site-header-overlay">
+                        <Header page={page} />
+                    </div>
+                ) : (
+                    <Header page={page} />
+                )
             )}
 
             <main id="main-content">

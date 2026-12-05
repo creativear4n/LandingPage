@@ -26,6 +26,7 @@ import MainLayout from "../components/layout/MainLayout";
 import {
     getProducts,
     getProjects,
+    getPriceList,
     getImageUrl,
 } from "../services/api";
 
@@ -896,6 +897,49 @@ export default function Projects({
 
         return () => observer.disconnect();
     }, [filteredProjects, category, language]);
+
+    useEffect(() => {
+        const productId = product?.id;
+
+        if (category !== "pbg-slf" || productId == null) {
+            return;
+        }
+
+        let active = true;
+
+        async function loadPbgHero() {
+            try {
+                const priceListResponse = await getPriceList();
+
+                const pbgProduct =
+                    priceListResponse.building_price_lists.find(
+                        (item) =>
+                            Number(item.id) === Number(productId)
+                    );
+
+                const heroUrl = getCmsMediaUrl(
+                    pbgProduct?.hero_image
+                );
+
+                if (active && heroUrl) {
+                    setProjectHeroImage(heroUrl);
+                }
+            } catch (error) {
+                if (active) {
+                    console.error(
+                        "Failed to load PBG hero image:",
+                        error
+                    );
+                }
+            }
+        }
+
+        loadPbgHero();
+
+        return () => {
+            active = false;
+        };
+    }, [category, product?.id]);
 
     if (loading) {
         return (
